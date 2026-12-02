@@ -9,12 +9,13 @@ development week that introduced the feature.
 | Week07 | 24 | Discard changes (Recycle Bin safety copy), line-by-line diff |
 | Week08 | 22 | ML.NET heavy/light classifier: model loading, verdicts, speed, ViewModel badges |
 | Week09 | 39 | AI suggestions: commit message, storage advice, leave-out, Accept / Edit Manually |
-| Week10 | 58 | Firewall audit rules, the allow rules and the elevated helper mode, listening on TCP/UDP, permission flow (Fig 3.5) |
-| Week11 | 67 | Kademlia routing table, messages, discovery and DHT on 3 real nodes, provider records |
-| Week12 | 48 | Version packages, block streaming, SHA-256 checks, resume/cancel, safe import |
-| Week13 | 42 | Adaptive timeouts + **end-to-end**: two real nodes through the real ViewModel, slow/frozen/busy peers |
+| Week10 | 60 | Firewall audit rules, the allow rules and the elevated helper mode, listening on TCP/UDP, permission flow (Fig 3.5); nothing on TCP is sent unencrypted |
+| Week11 | 70 | Kademlia routing table, messages, discovery and DHT on 3 real nodes, provider records |
+| Week12 | 51 | Version packages, block streaming, SHA-256 checks, resume/cancel, safe import, unpaired computers refused |
+| Week13 | 45 | Adaptive timeouts + **end-to-end**: two real nodes through the real ViewModel, slow/frozen/busy peers, pairing through the real ViewModel |
 | Redesign | 22 | Light/dark themes are complete, summary + description commits, inline diff, navigation and theme commands |
 | Notebook | 40 | Jupyter notebooks (`.ipynb`): reading cells, tracking, cell-by-cell diff without outputs, restore |
+| Pairing | 54 | Encryption (TLS) and pairing: certificates, trusted computers, the 6-digit code, decline/cancel on either side, forgotten or changed computers, a wire capture with nothing readable, the pairing dialogs |
 | Regression | 38 | Bugs found in the bug check: names with `[ ]`, names sent by peers, nested Git folders, quick ticks, read-only files |
 
 ## Run

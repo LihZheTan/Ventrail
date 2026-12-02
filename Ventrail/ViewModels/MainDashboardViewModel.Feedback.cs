@@ -63,25 +63,59 @@ public partial class MainDashboardViewModel
     [ObservableProperty] private string _dialogCancelText = "Cancel";
     [ObservableProperty] private string _dialogIcon = "";   // info
 
+    // A pairing code shown large in the dialog ("123 456"); empty for other dialogs.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDialogCode))]
+    private string _dialogCode = string.Empty;
+
+    public bool HasDialogCode => DialogCode.Length > 0;
+
     private TaskCompletionSource<bool>? _dialogResult;
 
     /// <summary>
     /// Opens the in-app dialog and waits for the user's answer (true = confirm).
     /// Used like: if (!await AskAsync(...)) return;
+    /// The dialog closes by itself (answer false) if cancel fires, e.g. when the other computer
+    /// stops a pairing first.
     /// </summary>
     public Task<bool> AskAsync(string title, string message, string confirmText, string cancelText,
-                               string icon = "")
+                               string icon = "", string code = "",
+                               CancellationToken cancel = default)
     {
         _dialogResult?.TrySetResult(false);   // close any dialog that was still open
-        _dialogResult = new TaskCompletionSource<bool>();
+        var result = _dialogResult = new TaskCompletionSource<bool>();
 
         DialogTitle = title;
         DialogMessage = message;
         DialogConfirmText = confirmText;
         DialogCancelText = cancelText;
         DialogIcon = icon;
+        DialogCode = code;
         IsDialogOpen = true;
-        return _dialogResult.Task;
+        if (cancel.CanBeCanceled)
+        {
+            var context = SynchronizationContext.Current;
+            cancel.Register(() =>
+            {
+                void Close()
+                {
+                    if (_dialogResult == result)
+                    {
+                        CloseDialog(false);
+                    }
+                }
+                if (context is null)
+                {
+                    Close();
+                }
+                else
+                {
+                    context.Post(_ => Close(), null);
+                }
+            });
+        }
+
+        return result.Task;
     }
 
     [RelayCommand]
@@ -107,6 +141,7 @@ public partial class MainDashboardViewModel
     private void CloseDialog(bool result)
     {
         IsDialogOpen = false;
+        DialogCode = string.Empty;
         _dialogResult?.TrySetResult(result);
     }
 

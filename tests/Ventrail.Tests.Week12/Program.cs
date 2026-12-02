@@ -105,6 +105,11 @@ R.StartListening();
 S.ProvideRepository(repoKey, src, "Thesis");
 R.AddPeerByAddress("127.0.0.1:47102");
 
+Throws<NotPairedException>("before pairing: nothing is listed", () => R.ListRepositories(S.LocalPeerId));
+S.PairingApprover = (_, _) => Task.FromResult(true);
+Check("receiver pairs with sender (both confirm the code)", R.PairWith(S.LocalPeerId, (_, _) => Task.FromResult(true))
+      && R.IsPaired(S.LocalPeerId) && S.IsPaired(R.LocalPeerId));
+
 var offers = R.ListRepositories(S.LocalPeerId);
 Check("LIST: peer offers Thesis with its latest version", offers.Count == 1 && offers[0].Key == repoKey && offers[0].Name == "Thesis"
       && offers[0].HeadHash == v3 && offers[0].PeerName == "SENDER", string.Join(",", offers.Select(o => $"{o.Name}@{o.ShortHead}")));
@@ -249,18 +254,18 @@ Check("after cancel -> resumes", BlockHashing.FileSha256(R.DownloadPackage(m5b, 
       && reports[0].BlocksResumed >= 1, $"resumed={reports[0].BlocksResumed}");
 
 // ---------- protocol robustness ----------
-using (var raw = new TcpClient())
+using (var raw = await TlsTestClient.ConnectAsync(47101))   // an encrypted but unpaired stranger
 {
-    await raw.ConnectAsync(IPAddress.Loopback, 47101);
-    var reader = new StreamReader(raw.GetStream());
-    var writer = new StreamWriter(raw.GetStream()) { AutoFlush = true, NewLine = "\n" };
-    string? hello = await reader.ReadLineAsync();
-    await writer.WriteLineAsync("BLOCK nothex 0");
-    string? e1 = await reader.ReadLineAsync();
-    await writer.WriteLineAsync("DELETE EVERYTHING");
-    string? e2 = await reader.ReadLineAsync();
-    Check("nonsense requests get ERROR, then the connection closes", hello == $"VENTRAIL/1 {S.LocalPeerId}"
-          && e1!.StartsWith("ERROR") && e2 == "ERROR Unknown request." && await reader.ReadLineAsync() is null, $"{e1} | {e2}");
+    string? hello = await raw.ReadLineAsync();
+    await raw.WriteLineAsync("LIST");
+    string? e0 = await raw.ReadLineAsync();
+    await raw.WriteLineAsync("BLOCK nothex 0");
+    string? e1 = await raw.ReadLineAsync();
+    await raw.WriteLineAsync("DELETE EVERYTHING");
+    string? e2 = await raw.ReadLineAsync();
+    Check("an unpaired computer is refused", e0!.StartsWith("ERROR NOT-PAIRED"), e0);
+    Check("nonsense requests get ERROR, then the connection closes", hello == $"VENTRAIL/2 {S.LocalPeerId}"
+          && e1!.StartsWith("ERROR") && e2 == "ERROR Unknown request." && await raw.ReadLineAsync() is null, $"{e1} | {e2}");
 }
 Check("sender still serves after nonsense", R.ListRepositories(S.LocalPeerId).Count == 1);
 Check("Connect (hello check) still works", R.EstablishConnection(S.LocalPeerId));

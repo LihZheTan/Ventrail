@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Ventrail.Models;
 
 namespace Ventrail.Services.Contracts;
@@ -40,6 +41,20 @@ public interface INetworkNodeCoordinator
 
     // TCP hello check: the peer id must match. Transfers use the same connection.
     bool EstablishConnection(string targetPeerId);
+
+    // Pairing. Every sharing connection is encrypted (TLS), and a computer only lists or sends
+    // repositories to computers it has paired with. Pairing happens once per pair of computers:
+    // both screens show the same 6-digit code and both people confirm it.
+    string Fingerprint { get; }                     // SHA-256 of this computer's certificate
+    bool IsPaired(string peerId);
+    // Asks the other computer to pair. confirmCode shows the code here and returns whether the user
+    // confirmed it matches; it is cancelled if the other computer declines first. False if this
+    // user cancelled; throws if the other computer declined or did not answer.
+    bool PairWith(string peerId, Func<string, CancellationToken, Task<bool>> confirmCode);
+    bool Unpair(string peerId);                      // forget a paired computer
+    // Asked when another computer wants to pair with this one; null declines every request.
+    Func<PairingRequest, CancellationToken, Task<bool>>? PairingApprover { get; set; }
+    event EventHandler<PairingRequest>? PeerPaired;   // raised (background thread) after pairing succeeds
 
     // Block streaming with SHA-256 checks (TCP).
     List<OfferedRepository> ListRepositories(string peerId);              // what a peer shares

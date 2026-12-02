@@ -358,8 +358,15 @@ await vm.ShareRepositoryCommand.ExecuteAsync(null);
 Check("share -> peers with a copy are marked", vm.ActivePeers.Count(p => p.HasCurrentRepository) == 1, vm.StatusText);
 Check("share is logged with the repo key", vm.ActivityLog.Any(a => a.Text.Contains("(key rp-")));
 
-await vm.ConnectPeerCommand.ExecuteAsync(vm.ActivePeers[1]);
+Check("demo: LAB-PC-02 already paired, the supervisor's laptop not yet", vm.ActivePeers[0].IsPaired && !vm.ActivePeers[1].IsPaired);
+var connect = vm.ConnectPeerCommand.ExecuteAsync(vm.ActivePeers[1]);
+await WaitFor(() => vm.IsDialogOpen);
+Check("Pair -> the code to compare is shown large", vm.HasDialogCode && vm.DialogCode == "482 913" && vm.DialogTitle.StartsWith("Pair with"),
+      vm.DialogTitle);
+vm.ConfirmDialogCommand.Execute(null);
+await connect;
 Check("Connect -> peer shows connected", vm.ActivePeers.Any(p => p.IsConnected) && vm.StatusText.StartsWith("Connected to"), vm.StatusText);
+Check("after pairing it shows as paired and lists what it shares", vm.ActivePeers[1].IsPaired && vm.ActivePeers[1].HasRepositories);
 
 vm.PeerAddress = "192.168.1.77";
 await vm.AddPeerByAddressCommand.ExecuteAsync(null);

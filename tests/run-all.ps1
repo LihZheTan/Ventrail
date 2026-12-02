@@ -5,7 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File tests\run-all.ps1 -Benchmark   # also the classifier speed check
 #
 # Exit code 0 = everything passed. Nothing here changes the Windows Firewall or needs admin rights:
-# network tests use loopback (127.0.0.1) ports 45100-48199 only.
+# network tests use loopback (127.0.0.1) ports 45100-48399 only.
 param(
     [string[]]$Only,
     [switch]$Benchmark

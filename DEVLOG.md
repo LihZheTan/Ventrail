@@ -1225,3 +1225,29 @@ slightly different fonts, and offer light and dark themes.
 - **How:** a new `.editorconfig` records these rules, so Visual Studio and `dotnet format` keep
   new code in the same style. `dotnet format` applied most of it; the rest was done by hand.
 - **Testing:** the solution builds with no warnings and all 400 checks pass.
+
+**Follow-up: encrypted transfers with pairing**
+- **Why:** transfers were hash-checked but not encrypted, so anyone on the same network could read
+  them. The proposal promised secure sharing; the report listed this as the first limitation.
+- **What changed:**
+  - every TCP connection is now **TLS**, with a certificate on both sides (mutual TLS); the hello
+    became `VENTRAIL/2 <peer id>` and is sent inside the encrypted connection;
+  - each computer makes its own self-signed certificate once (`NodeIdentity`), kept in
+    `%LocalAppData%\Ventrail\node-identity.bin` and encrypted for the Windows user (DPAPI);
+  - **pairing** replaces a certificate company: both screens show the same 6-digit code
+    (`PairingCode`), both people confirm it, and each computer saves the other's fingerprint
+    (`TrustedPeerStore`, `trusted-peers.json`). The asking side commits to its random number
+    before seeing the other's, so a man in the middle can't search for matching codes;
+  - `LIST`, `MANIFEST` and `BLOCK` are refused (`ERROR NOT-PAIRED`) for unpaired computers, and a
+    known peer id showing a different certificate is refused with a warning;
+  - Network page: the peer button reads **Pair** until paired, then **Connect**; the pairing
+    dialogs show the code in large digits and close by themselves if the other side stops first;
+  - demo mode: LAB-PC-02 starts paired, SUPERVISOR-LAPTOP shows the pairing steps.
+- **Bug found while testing:** a TLS handshake doesn't always stop when its timeout fires, so a
+  frozen peer took 62 s to notice instead of about 11 s. The socket is now closed when the
+  timeout fires.
+- **Testing:** new `Ventrail.Tests.Pairing` suite (**54 checks**), including a capture of a real
+  download on the wire with no readable request, name or hash. Weeks 10 to 13 were updated for
+  TLS and pairing. **All 465 checks in 11 suites pass.**
+- **Not encrypted:** UDP discovery messages (computer names, peer ids, repository keys) on the
+  local network.

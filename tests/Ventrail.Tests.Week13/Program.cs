@@ -87,10 +87,15 @@ NetworkNodeCoordinator Node(string name, int n, params int[] targets)
         targets.Select(t => new IPEndPoint(IPAddress.Loopback, portBase + t * 10 + 2)), name);
 }
 
+// Codes each side showed while pairing (both people "see" them and agree).
+var codesSeen = new List<string>();
 MainDashboardViewModel Vm(INetworkNodeCoordinator net)
 {
-    return new(new RepositoryManager(),
-    new IntelligentStorageEngine(@"C:\nope.zip"), new AllowedFirewall(net), new SpecializedFileHandler(), new InMemoryRecentRepositoryStore());
+    var vm = new MainDashboardViewModel(new RepositoryManager(),
+        new IntelligentStorageEngine(@"C:\nope.zip"), new AllowedFirewall(net), new SpecializedFileHandler(), new InMemoryRecentRepositoryStore());
+    vm.ConfirmPairingCode = (_, code, _) => { lock (codesSeen) { codesSeen.Add(code); } return Task.FromResult(true); };
+    vm.ApprovePairing = (request, _) => { lock (codesSeen) { codesSeen.Add(request.Code); } return Task.FromResult(true); };
+    return vm;
 }
 
 async Task Save(MainDashboardViewModel vm, string message)
@@ -143,6 +148,12 @@ await A.ShareRepositoryCommand.ExecuteAsync(null);
 Check("Alice shares Thesis", A.StatusText.Contains("Thesis is shared"), A.StatusText);
 
 await SharingOn(B);
+Check("before pairing Bob sees Alice but not what she shares", B.ActivePeers.Any(p => p.Title == "ALICE-PC" && !p.IsPaired && !p.HasRepositories),
+      B.PeersSummary);
+await B.ConnectPeerCommand.ExecuteAsync(B.ActivePeers.First(p => p.Title == "ALICE-PC"));
+Check("Bob pairs with Alice: both screens showed the same code", codesSeen.Count == 2 && codesSeen[0] == codesSeen[1]
+      && System.Text.RegularExpressions.Regex.IsMatch(codesSeen[0], @"^\d{3} \d{3}$"), string.Join(" / ", codesSeen));
+Check("paired on both computers", nodeB.IsPaired(nodeA.LocalPeerId) && nodeA.IsPaired(nodeB.LocalPeerId));
 var offer = OfferFrom(B, "ALICE-PC", "Thesis");
 Check("Bob finds Alice and what she shares", offer is { ActionText: "Download a copy" }, B.PeersSummary);
 Check("Bob sees Alice's round-trip time", B.ActivePeers.First().RoundTripMs is >= 0 and < 250, B.ActivePeers.First().RoundTripText);
@@ -415,4 +426,32 @@ class AllowedFirewall(INetworkNodeCoordinator real) : INetworkNodeCoordinator
     }
 
     public long BytesSent => real.BytesSent;
+
+    public string Fingerprint => real.Fingerprint;
+    public bool IsPaired(string id)
+    {
+        return real.IsPaired(id);
+    }
+
+    public bool PairWith(string id, Func<string, CancellationToken, Task<bool>> confirm)
+    {
+        return real.PairWith(id, confirm);
+    }
+
+    public bool Unpair(string id)
+    {
+        return real.Unpair(id);
+    }
+
+    public Func<PairingRequest, CancellationToken, Task<bool>>? PairingApprover
+    {
+        get => real.PairingApprover;
+        set => real.PairingApprover = value;
+    }
+
+    public event EventHandler<PairingRequest>? PeerPaired
+    {
+        add => real.PeerPaired += value;
+        remove => real.PeerPaired -= value;
+    }
 }

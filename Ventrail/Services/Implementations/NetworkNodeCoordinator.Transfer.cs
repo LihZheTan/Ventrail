@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,20 +15,25 @@ using Ventrail.Models;
 using TransferProgress = Ventrail.Models.TransferProgress;
 using Ventrail.Services.Contracts;
 using Ventrail.Services.Implementations.Dht;
+using Ventrail.Services.Implementations.Security;
 using Ventrail.Services.Implementations.Transfer;
 
 namespace Ventrail.Services.Implementations;
 
 /// <summary>
-/// Sends versions between computers over TCP 4001, in blocks checked by their hash. After the
-/// hello line the receiving computer sends one request per line:
+/// Sends versions between computers over TCP 4001, in blocks checked by their hash. Every
+/// connection is encrypted with TLS first; then the sending computer says hello and the receiving
+/// computer sends one request per line:
 ///
+///   PAIR ...                 → pairing (see NetworkNodeCoordinator.Pairing.cs)
 ///   LIST                     → REPOS n, then n lines "key head branch name"
 ///   MANIFEST &lt;repo key&gt;      → MANIFEST hash size blockSize blockCount head branch name,
 ///                              then one SHA-256 per 1 MB block
 ///   BLOCK &lt;hash&gt; &lt;index&gt;     → DATA index length, then exactly that many bytes
 ///   BYE
 ///
+/// LIST, MANIFEST and BLOCK are only answered for computers this one has paired with
+/// ("ERROR NOT-PAIRED" otherwise).
 /// Any problem is answered with "ERROR &lt;message&gt;". The receiver checks every block against the
 /// manifest as it arrives (a damaged block is asked for again), keeps finished blocks on disk so an
 /// interrupted download resumes, checks the whole package at the end, and Git then checks every
@@ -59,6 +67,12 @@ public partial class NetworkNodeCoordinator
     /// </summary>
     public Func<int, byte[], byte[]>? TestBlockFilter { get; set; }
 
+    /// <summary>
+    /// For tests only: gets a copy of every byte this computer sends or receives on its outgoing
+    /// connections, as they travel on the network (after encryption), to prove nothing is readable.
+    /// </summary>
+    public Action<byte[]>? TestWireTap { get; set; }
+
     private string Outbox => Path.Combine(_dataFolder, "outbox");
     private string Inbox => Path.Combine(_dataFolder, "inbox");
 
@@ -73,6 +87,11 @@ public partial class NetworkNodeCoordinator
         using var session = await OpenSessionAsync(peerId, timeout.Token);
         await session.SendAsync("LIST", timeout.Token);
         string[] head = Words(await ReadAnswerAsync(session, timeout.Token));
+        if (head.Length >= 2 && head[0] == "ERROR")
+        {
+            throw AnswerError(session.Peer, head);
+        }
+
         if (head.Length != 2 || head[0] != "REPOS" || !int.TryParse(head[1], out int count) || count is < 0 or > 100)
         {
             throw ProtocolError(session.Peer, head);
@@ -111,7 +130,7 @@ public partial class NetworkNodeCoordinator
         string[] w = Words(await ReadAnswerAsync(session, timeout.Token), 8);
         if (w.Length >= 2 && w[0] == "ERROR")
         {
-            throw new VentrailException($"{session.Peer.Title}: {string.Join(' ', w[1..])}");
+            throw AnswerError(session.Peer, Words(string.Join(' ', w)));
         }
 
         if (w.Length != 8 || w[0] != "MANIFEST" || !BlockHashing.IsHash(w[1]) ||
@@ -320,7 +339,7 @@ public partial class NetworkNodeCoordinator
         }
         if (w.Length > 0 && w[0] == "ERROR")
         {
-            throw new VentrailException($"{session.Peer.Title}: {string.Join(' ', w[1..])}");
+            throw AnswerError(session.Peer, w);
         }
 
         throw new IOException("Unexpected answer");   // out of step: reconnect
@@ -332,32 +351,43 @@ public partial class NetworkNodeCoordinator
     }
 
     /// <summary>
-    /// Connects to a peer and checks its hello: the computer that answers must have the peer id
-    /// discovery promised, so a wrong or reused address is noticed.
+    /// Connects to a peer, encrypts the connection (TLS) and checks its hello: the computer that
+    /// answers must have the peer id discovery promised, so a wrong or reused address is noticed.
+    /// Unless the connection is for pairing, the peer must also show the certificate saved when the
+    /// two computers paired; otherwise nothing is sent and NotPairedException is thrown.
     /// </summary>
-    private async Task<Session> OpenSessionAsync(string peerId, CancellationToken cancel)
+    private async Task<Session> OpenSessionAsync(string peerId, CancellationToken cancel, bool forPairing = false)
     {
         var peer = _table.Find(peerId)
                    ?? throw new VentrailException("Ventrail no longer knows this computer. Search for peers again.");
+        var certificate = Identity.Certificate;   // made before the clock starts (the first time takes a moment)
         var client = new TcpClient(AddressFamily.InterNetwork);
-        var session = new Session(client, peer);
+        var session = new Session(client, peer) { WireTap = TestWireTap };
         var link = Link(peerId);
         string? hello;
+        bool encryptionFailed = false;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             timeout.CancelAfter(link.ConnectTimeout);   // from this peer's round-trip time
+            // The TLS handshake doesn't always stop when its token is cancelled; closing the socket does.
+            using var abort = timeout.Token.Register(client.Dispose);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             await client.ConnectAsync(IPAddress.Parse(peer.IPAddress), peer.Port, timeout.Token);
-            session.Start();
+            await session.StartAsClientAsync(certificate, timeout.Token);
             hello = await session.ReadLineAsync(timeout.Token);
             if (hello != null)
             {
-                link.Rtt.Observe(clock.Elapsed / 2);   // handshake + hello = about two round trips
+                link.Rtt.Observe(clock.Elapsed / 3);   // connect + TLS handshake + hello = about three round trips
             }
         }
+        catch (AuthenticationException)
+        {
+            hello = null;
+            encryptionFailed = true;
+        }
         catch (Exception ex) when (ex is SocketException or IOException ||
-                                   ex is OperationCanceledException && !cancel.IsCancellationRequested)
+                                   ex is OperationCanceledException or ObjectDisposedException && !cancel.IsCancellationRequested)
         {
             hello = null;
         }
@@ -370,8 +400,11 @@ public partial class NetworkNodeCoordinator
         if (hello is null)
         {
             session.Dispose();
-            throw new VentrailException($"{peer.Title} didn't answer on port {peer.Port}. Check that sharing is " +
-                                        "switched on there and that its firewall allows Ventrail.");
+            cancel.ThrowIfCancellationRequested();
+            throw new VentrailException(encryptionFailed
+                ? $"Could not set up an encrypted connection with {peer.Title}. Both computers need the same Ventrail version."
+                : $"{peer.Title} didn't answer on port {peer.Port}. Check that sharing is " +
+                  "switched on there and that its firewall allows Ventrail.");
         }
         if (hello.Trim() != $"{HelloPrefix} {peerId}")
         {
@@ -381,7 +414,38 @@ public partial class NetworkNodeCoordinator
             throw new VentrailException($"The computer at {peer.IPAddress} is no longer {peer.Title}. " +
                                         "Search for peers again.");
         }
+
+        if (!forPairing)
+        {
+            string? expected = _trust.FingerprintFor(peerId);
+            if (expected != session.RemoteFingerprint)
+            {
+                session.Dispose();
+                throw expected is null
+                    ? new NotPairedException(peerId, $"Pair with {peer.Title} first. Both screens show the same code, " +
+                                                     "and you only have to do this once.")
+                    : new NotPairedException(peerId, $"{peer.Title} is not the computer you paired with before: its " +
+                                                     "security certificate changed. If Ventrail was reinstalled there, pair " +
+                                                     "again; if not, don't trust it.", identityChanged: true);
+            }
+        }
         return session;
+    }
+
+    // "ERROR ..." from the other computer, as a message for the user.
+    private static VentrailException AnswerError(PeerNode peer, string[] words)
+    {
+        if (words.Length >= 2 && words[1] == NotPairedWord)
+        {
+            return new NotPairedException(peer.PeerId, $"{peer.Title} has not paired with this computer, or has " +
+                                                       "forgotten it. Pair again to continue.");
+        }
+        if (words.Length >= 3 && words[1] == DeclinedWord)
+        {
+            return new VentrailException(string.Join(' ', words[2..]));
+        }
+
+        return new VentrailException($"{peer.Title}: {string.Join(' ', words.Skip(1))}");
     }
 
     /// <summary>
@@ -440,17 +504,26 @@ public partial class NetworkNodeCoordinator
 
     private async Task ServeAsync(TcpClient client, CancellationToken stop)
     {
-        using var session = new Session(client, new PeerNode());
+        var from = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.MapToIPv4().ToString() ?? "";
+        using var session = new Session(client, new PeerNode { IPAddress = from });
         try
         {
-            session.Start();
             await ActLikeTestNetworkAsync(stop);
+            using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(stop))
+            using (handshake.Token.Register(client.Dispose))   // a computer that never finishes the handshake
+            {
+                handshake.CancelAfter(HandshakeTimeout);
+                await session.StartAsServerAsync(Identity.Certificate, handshake.Token);
+            }
+            // Only paired computers may see or download what this computer shares.
+            bool paired = _trust.IsTrustedFingerprint(session.RemoteFingerprint);
             await session.SendAsync($"{HelloPrefix} {LocalPeerId}", stop);
             while (true)
             {
                 using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 idle.CancelAfter(IdleTimeout);
-                string[] w = Words(await session.ReadLineAsync(idle.Token));
+                string? line = await session.ReadLineAsync(idle.Token);
+                string[] w = Words(line);
                 if (w.Length == 0 || w[0] == "BYE")
                 {
                     return;
@@ -459,6 +532,17 @@ public partial class NetworkNodeCoordinator
                 await ActLikeTestNetworkAsync(stop);
                 switch (w[0])
                 {
+                    case "PAIR" when Words(line, 4) is { Length: 4 } pair:
+                        if (!await ServePairingAsync(session, pair[1], pair[2], pair[3], stop))
+                        {
+                            return;
+                        }
+
+                        paired = true;
+                        break;
+                    case "LIST" or "MANIFEST" or "BLOCK" when !paired:
+                        await session.SendAsync($"ERROR {NotPairedWord} This computer has not been paired with yours.", stop);
+                        break;
                     case "LIST":
                         await SendListAsync(session, stop);
                         break;
@@ -474,9 +558,11 @@ public partial class NetworkNodeCoordinator
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or
+                                       ObjectDisposedException or AuthenticationException)
         {
-            // The other computer went away, was silent too long, or sharing was switched off.
+            // The other computer went away, was silent too long, could not set up encryption,
+            // or sharing was switched off.
         }
     }
 
@@ -665,14 +751,23 @@ public partial class NetworkNodeCoordinator
         return s.Replace('\r', ' ').Replace('\n', ' ');
     }
 
-    /// <summary>One TCP connection: text lines and raw block bytes over the same buffered stream.</summary>
+    /// <summary>
+    /// One TCP connection, encrypted with TLS: text lines and raw block bytes over the same
+    /// buffered stream. Both computers show their own certificate (mutual TLS), so each side knows
+    /// exactly which computer is on the other end (RemoteFingerprint).
+    /// </summary>
     private sealed class Session : IDisposable
     {
         private const int MaxLine = 4096;
+        private const string TlsHostName = "ventrail";
         private readonly TcpClient _client;
+        private SslStream? _tls;
         private BufferedStream? _io;
 
         public PeerNode Peer { get; }
+
+        /// <summary>SHA-256 of the other computer's certificate (empty before the handshake).</summary>
+        public string RemoteFingerprint { get; private set; } = string.Empty;
 
         public Session(TcpClient client, PeerNode peer)
         {
@@ -680,10 +775,52 @@ public partial class NetworkNodeCoordinator
             Peer = peer;
         }
 
-        public void Start()
+        // The certificates are self-signed, so Windows can't vouch for them: any certificate is
+        // accepted here, and Ventrail decides who to trust by its fingerprint (pairing).
+        private static bool HasCertificate(object sender, X509Certificate? certificate, X509Chain? chain, SslPolicyErrors errors)
+        {
+            return certificate != null;
+        }
+
+        public Action<byte[]>? WireTap { get; init; }   // tests only
+
+        public async Task StartAsClientAsync(X509Certificate2 own, CancellationToken cancel)
         {
             _client.NoDelay = true;
-            _io = new BufferedStream(_client.GetStream(), 64 * 1024);
+            Stream wire = WireTap is { } tap ? new TappedStream(_client.GetStream(), tap) : _client.GetStream();
+            _tls = new SslStream(wire, leaveInnerStreamOpen: false);
+            await _tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+            {
+                TargetHost = TlsHostName,
+                ClientCertificates = new X509CertificateCollection { own },
+                LocalCertificateSelectionCallback = (_, _, _, _, _) => own,
+                RemoteCertificateValidationCallback = HasCertificate,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+                AllowRenegotiation = false
+            }, cancel);
+            Finish();
+        }
+
+        public async Task StartAsServerAsync(X509Certificate2 own, CancellationToken cancel)
+        {
+            _client.NoDelay = true;
+            _tls = new SslStream(_client.GetStream(), leaveInnerStreamOpen: false);
+            await _tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = own,
+                ClientCertificateRequired = true,
+                RemoteCertificateValidationCallback = HasCertificate,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+                AllowRenegotiation = false
+            }, cancel);
+            Finish();
+        }
+
+        private void Finish()
+        {
+            var remote = _tls!.RemoteCertificate ?? throw new AuthenticationException("No certificate from the other computer");
+            RemoteFingerprint = NodeIdentity.FingerprintOf(remote);
+            _io = new BufferedStream(_tls, 64 * 1024);
         }
 
         private BufferedStream Io => _io ?? throw new IOException("Not connected");
@@ -748,9 +885,94 @@ public partial class NetworkNodeCoordinator
 
         public void Dispose()
         {
-            _io?.Dispose();
+            try
+            {
+                _io?.Dispose();
+                _tls?.Dispose();
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+            {
+                // The connection was already broken; there is nothing left to flush.
+            }
+
             _client.Dispose();
         }
+    }
+}
+
+// Tests only: passes everything through, and hands a copy of each piece to a callback.
+internal sealed class TappedStream(Stream inner, Action<byte[]> tap) : Stream
+{
+    public override bool CanRead => inner.CanRead;
+    public override bool CanSeek => false;
+    public override bool CanWrite => inner.CanWrite;
+    public override long Length => throw new NotSupportedException();
+    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        int n = inner.Read(buffer, offset, count);
+        tap(buffer.AsSpan(offset, n).ToArray());
+        return n;
+    }
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancel = default)
+    {
+        int n = await inner.ReadAsync(buffer, cancel);
+        tap(buffer[..n].ToArray());
+        return n;
+    }
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancel)
+    {
+        return ReadAsync(buffer.AsMemory(offset, count), cancel).AsTask();
+    }
+
+    public override void Write(byte[] buffer, int offset, int count)
+    {
+        tap(buffer.AsSpan(offset, count).ToArray());
+        inner.Write(buffer, offset, count);
+    }
+
+    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancel = default)
+    {
+        tap(buffer.ToArray());
+        return inner.WriteAsync(buffer, cancel);
+    }
+
+    public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancel)
+    {
+        return WriteAsync(buffer.AsMemory(offset, count), cancel).AsTask();
+    }
+
+    public override void Flush()
+    {
+        inner.Flush();
+    }
+
+    public override Task FlushAsync(CancellationToken cancel)
+    {
+        return inner.FlushAsync(cancel);
+    }
+
+    public override long Seek(long offset, SeekOrigin origin)
+    {
+        throw new NotSupportedException();
+    }
+
+    public override void SetLength(long value)
+    {
+        throw new NotSupportedException();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            inner.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 }
 

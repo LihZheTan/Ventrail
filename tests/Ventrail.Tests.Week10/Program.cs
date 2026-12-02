@@ -126,10 +126,19 @@ Check("StartListening twice is harmless", node.StartListening());
 
 using (var c = new TcpClient())
 {
+    // Nothing is sent in the clear: the server waits for an encrypted (TLS) connection first.
     await c.ConnectAsync(IPAddress.Loopback, 45101);
-    using var reader = new StreamReader(c.GetStream());
-    string? hello = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(3));
-    Check("TCP 4001 answers with hello + peer id", hello == $"VENTRAIL/1 {node.LocalPeerId}", hello ?? "");
+    var buffer = new byte[64];
+    var read = c.GetStream().ReadAsync(buffer).AsTask();
+    Check("TCP 4001 sends nothing unencrypted", await Task.WhenAny(read, Task.Delay(1000)) != read
+          || read.Result == 0 || !Encoding.ASCII.GetString(buffer, 0, read.Result).Contains("VENTRAIL"));
+}
+using (var c = await TlsTestClient.ConnectAsync(45101))
+{
+    string? hello = await c.ReadLineAsync();
+    Check("TCP 4001 answers with hello + peer id inside TLS", hello == $"VENTRAIL/2 {node.LocalPeerId}", hello ?? "");
+    Check("its certificate is this node's identity", c.ServerCertificate != null
+          && Ventrail.Services.Implementations.Security.NodeIdentity.FingerprintOf(c.ServerCertificate) == node.Fingerprint);
 }
 using (var u = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
 {

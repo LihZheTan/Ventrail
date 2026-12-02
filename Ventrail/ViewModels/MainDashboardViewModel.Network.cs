@@ -114,6 +114,27 @@ public partial class MainDashboardViewModel
     private void HookNetworkEvents()
     {
         _uiContext = SynchronizationContext.Current;
+        ConfirmPairingCode = AskConfirmCodeAsync;
+        ApprovePairing = AskApproveAsync;
+        // Another computer asks to pair: ask the user here (the dialog runs on the UI thread).
+        _network.PairingApprover = (request, cancel) => OnUiAsync(() => ApprovePairing(request, cancel));
+        _network.PeerPaired += (_, request) =>
+        {
+            void Show()
+            {
+                LogActivity($"Paired with {request.Name}; transfers with it are encrypted");
+                ShowToast($"Paired with {request.Name}. It can now download what you share here.", ToastKind.Success);
+                RefreshPeerList();
+            }
+            if (_uiContext is null)
+            {
+                Show();
+            }
+            else
+            {
+                _uiContext.Post(_ => Show(), null);
+            }
+        };
         _network.PeersChanged += (_, _) =>
         {
             if (_uiContext is null)
@@ -135,7 +156,8 @@ public partial class MainDashboardViewModel
         {
             foreach (var p in _network.GetKnownPeers())
             {
-                p.Repositories = (_offersByPeer.TryGetValue(p.PeerId, out var offers) ? offers : new())
+                p.IsPaired = _network.IsPaired(p.PeerId);
+                p.Repositories = (p.IsPaired && _offersByPeer.TryGetValue(p.PeerId, out var offers) ? offers : new())
                     .Select(o => { o.IsCurrentRepository = HasRepo && o.Key == currentKey; return o; }).ToList();
                 p.HasCurrentRepository = _providerIds.Contains(p.PeerId) || p.Repositories.Any(o => o.IsCurrentRepository);
                 ActivePeers.Add(p);
@@ -225,19 +247,98 @@ public partial class MainDashboardViewModel
     });
     }
 
-    // The Connect button: checks that the computer really answers as that peer (TCP hello).
+    // The peer's button: "Pair" for a computer not paired yet, then "Connect", which checks that the
+    // computer really answers as that peer over an encrypted connection.
     [RelayCommand]
     private Task ConnectPeerAsync(PeerNode? peer)
     {
         return peer is null ? Task.CompletedTask
         : RunBusyAsync($"Connecting to {peer.Title}...", async () =>
         {
+            if (!_network.IsPaired(peer.PeerId) && !await PairAsync(peer))
+            {
+                return;
+            }
+
             await Background(() => _network.EstablishConnection(peer.PeerId));
+            await LoadOffersAsync(new[] { peer }, keepOthers: true);
             RefreshPeerList();
             LogActivity($"Connected to {peer.Title} ({peer.IPAddress})");
-            ShowToast($"Connected to {peer.Title}.", ToastKind.Success);
+            ShowToast($"Connected to {peer.Title}. The connection is encrypted.", ToastKind.Success);
             StatusText = $"Connected to {peer.Title}.";
         });
+    }
+
+    // ---------- pairing (once per pair of computers; both people compare a 6-digit code) ----------
+
+    /// <summary>
+    /// Shows the code while this computer asks another to pair, and returns whether the user says
+    /// it matches the other screen. Replaced in tests; normally the in-app dialog.
+    /// </summary>
+    public Func<string, string, CancellationToken, Task<bool>> ConfirmPairingCode { get; set; } = null!;
+
+    /// <summary>
+    /// Asks the user whether another computer may pair with this one (with the code to compare).
+    /// Replaced in tests; normally the in-app dialog.
+    /// </summary>
+    public Func<PairingRequest, CancellationToken, Task<bool>> ApprovePairing { get; set; } = null!;
+
+    private Task<bool> AskConfirmCodeAsync(string peerTitle, string code, CancellationToken cancel)
+    {
+        return AskAsync($"Pair with {peerTitle}?",
+            $"Check that {peerTitle} shows this same code, then click \"Codes match\". Pairing is needed " +
+            "once: afterwards the two computers recognise each other and every transfer is encrypted.\n\n" +
+            "If the codes are different, click Cancel: another device may be pretending to be that computer.",
+            "Codes match", "Cancel", "", code, cancel);
+    }
+
+    private Task<bool> AskApproveAsync(PairingRequest request, CancellationToken cancel)
+    {
+        string who = request.IPAddress.Length > 0 ? $"{request.Name} ({request.IPAddress})" : request.Name;
+        return AskAsync($"{request.Name} wants to pair",
+            $"{who} wants to pair with this computer, so it can download the folders you share here.\n\n" +
+            "Only allow it if you know that computer and it shows this same code.",
+            "Allow", "Don't allow", "", request.Code, cancel);
+    }
+
+    // Pairs with a peer; false if this user cancelled. Errors (declined, no answer) are thrown.
+    private async Task<bool> PairAsync(PeerNode peer)
+    {
+        StatusText = $"Pairing with {peer.Title}: compare the code on both screens...";
+        bool paired = await Background(() => _network.PairWith(peer.PeerId,
+            (code, cancel) => OnUiAsync(() => ConfirmPairingCode(peer.Title, code, cancel))));
+        if (!paired)
+        {
+            StatusText = $"Pairing with {peer.Title} cancelled.";
+            LogActivity($"Pairing with {peer.Title} cancelled");
+            return false;
+        }
+
+        LogActivity($"Paired with {peer.Title} ({peer.IPAddress}); transfers with it are encrypted");
+        return true;
+    }
+
+    // Runs work on the UI thread (dialogs) from a background thread, and waits for its result.
+    private Task<T> OnUiAsync<T>(Func<Task<T>> work)
+    {
+        if (_uiContext is null || SynchronizationContext.Current == _uiContext)
+        {
+            return work();
+        }
+
+        var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _uiContext.Post(async _ =>
+        {
+            try
+            {
+                done.TrySetResult(await work());
+            }
+            catch (Exception ex)
+            {
+                done.TrySetException(ex);
+            }
+        }, null);
+        return done.Task;
     }
 
     // ---------- receiving versions (block streaming + hash checks) ----------
@@ -259,20 +360,25 @@ public partial class MainDashboardViewModel
         return dialog.ShowDialog() == true ? dialog.FolderName : null;
     };
 
-    private async Task LoadOffersAsync(IEnumerable<PeerNode> peers)
+    // Only paired computers are asked what they share: others would refuse anyway.
+    private async Task LoadOffersAsync(IEnumerable<PeerNode> peers, bool keepOthers = false)
     {
-        var lists = await Task.WhenAll(peers.Select(async p =>
+        var lists = await Task.WhenAll(peers.Where(p => _network.IsPaired(p.PeerId)).Select(async p =>
         {
             try
             {
                 return (p.PeerId, Offers: await Background(() => _network.ListRepositories(p.PeerId)));
             }
-            catch (Exception)   // older Ventrail or busy: no list
+            catch (Exception)   // older Ventrail, busy, or it forgot the pairing: no list
             {
                 return (p.PeerId, Offers: new List<OfferedRepository>());
             }
         }));
-        _offersByPeer.Clear();
+        if (!keepOthers)
+        {
+            _offersByPeer.Clear();
+        }
+
         foreach (var (peerId, offers) in lists)
         {
             _offersByPeer[peerId] = offers;
@@ -313,7 +419,18 @@ public partial class MainDashboardViewModel
         bool copied = false;
         await RunBusyAsync($"Asking {offer.PeerName} for {offer.Name}...", async () =>
         {
-            var manifest = await Background(() => _network.RequestVersion(offer.PeerId, offer.Key));
+            TransferManifest manifest;
+            try
+            {
+                manifest = await Background(() => _network.RequestVersion(offer.PeerId, offer.Key));
+            }
+            catch (NotPairedException)
+            {
+                _offersByPeer.Remove(offer.PeerId);   // show the Pair button again
+                RefreshPeerList();
+                throw;
+            }
+
             LogActivity($"{offer.PeerName} offered {offer.Name} ({FormatBytes(manifest.Size)}, {manifest.BlockCount} block(s), " +
                         $"SHA-256 {manifest.PackageHash[..12]}...)");
             string package = await ReceiveAsync(manifest, offer.PeerName);

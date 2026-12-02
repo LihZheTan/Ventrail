@@ -22,6 +22,10 @@ public class PeerNode
     // Set by the Network page: this peer already has a copy of the open repository.
     public bool HasCurrentRepository { get; set; }
 
+    // Set by the Network page: the two computers have paired, so transfers between them are allowed
+    // (and encrypted, like every connection).
+    public bool IsPaired { get; set; }
+
     // Repositories this peer offers for download (its "LIST" answer).
     public List<OfferedRepository> Repositories { get; set; } = new();
     public bool HasRepositories => Repositories.Count > 0;

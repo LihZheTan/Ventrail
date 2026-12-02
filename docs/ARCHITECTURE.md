@@ -115,8 +115,11 @@ with their outputs (results, charts as embedded pictures), so a line-by-line dif
 ### Transfers: block streaming + hash verification
 ```
 receiver                                  sender (TCP 4001)
-   ── connect ──────────────────────────▶  VENTRAIL/1 <peer id>        (id must match discovery)
+   ── connect, TLS handshake (both show their certificate) ──
+                                        ◀─ VENTRAIL/2 <peer id>        (id must match discovery)
+   PAIR / NONCE / REVEAL / CONFIRM         (once per pair of computers, see below)
    LIST                                 ◀─ REPOS n, then key head branch name
+                                           (or ERROR NOT-PAIRED for a computer it hasn't paired with)
    MANIFEST <repo key>                  ◀─ WAIT (every 2 s while packing) ...
                                         ◀─ MANIFEST sha256 size 1048576 blocks head branch name
                                            + one SHA-256 per 1 MB block
@@ -135,6 +138,34 @@ receiver                                  sender (TCP 4001)
      `refs/remotes/<computer>/<branch>`.
 5. Versions only move when the **receiving** user asks (pull, never push).
 
+### Encryption and pairing (`Security/`, `NetworkNodeCoordinator.Pairing.cs`)
+- **Every TCP connection is encrypted with TLS** (`SslStream`, mutual: both computers show a
+  certificate). Nothing on port 4001 is sent in the clear, not even the hello line.
+- **Each computer has its own certificate** (`NodeIdentity`): a self-signed RSA-2048 certificate
+  made on first use and saved in `%LocalAppData%\Ventrail\node-identity.bin`, encrypted for the
+  current Windows user with DPAPI. Its SHA-256 is the computer's **fingerprint**.
+- **Self-signed means Windows can't vouch for it**, so trust comes from **pairing** instead of a
+  certificate company. Two computers pair once; each then saves the other's fingerprint in
+  `trusted-peers.json` (`TrustedPeerStore`).
+- **The pairing code** (`PairingCode`): both screens show the same 6 digits, made from both
+  certificates and a random number from each side. Someone in the middle would have two different
+  TLS connections and so two different codes. The asking computer sends a hash of its random
+  number first and reveals the number only after it has the other's, so the codes can't be forced
+  to match by trying many numbers.
+  ```
+  receiver → PAIR <hash of its number> <peer id> <name>
+  sender   → NONCE <its number>
+  receiver → REVEAL <its number>            (must match the hash; both now show the code)
+  sender   → WAIT ... PAIRED                (after its user clicks Allow)
+  receiver → CONFIRM                        (after its user clicks Codes match)
+  sender   → OK                             (both save the other's fingerprint)
+  ```
+- **After pairing**, `LIST`, `MANIFEST` and `BLOCK` are only answered for a trusted fingerprint,
+  and a receiver only talks to a peer id that shows the fingerprint it saved. A different
+  certificate under a known peer id is refused with a warning (`NotPairedException.IdentityChanged`).
+- **Not covered:** UDP discovery messages (computer names, peer ids, repository keys) are still
+  sent in the clear on the local network; they contain no file names or contents.
+
 ### Adaptive timeouts (`AdaptiveTimeout.cs`)
 - **Per-peer round-trip time**, estimated like TCP (Jacobson/Karels, RFC 6298):
   - wait = SRTT + 4·RTTVAR, between 0.25 and 8 s, starting at 0.8 s;
@@ -147,8 +178,9 @@ receiver                                  sender (TCP 4001)
 ## 5. Testing
 
 Headless console test suites live in [tests/](../tests). Run them all with
-`powershell -ExecutionPolicy Bypass -File tests\run-all.ps1`: 400 checks, from Week 7's discard
-and diff up to Week 13's end-to-end runs, plus the redesign, notebook and regression suites (the
+`powershell -ExecutionPolicy Bypass -File tests\run-all.ps1`: 465 checks, from Week 7's discard
+and diff up to Week 13's end-to-end runs, plus the redesign, notebook, pairing and regression
+suites (the pairing suite also captures a download on the wire to prove nothing is readable; the
 redesign
 suite also checks that both colour themes define every colour the views use).
 - The **end-to-end suite** drives two real nodes, each through its own real ViewModel and Git
@@ -164,7 +196,10 @@ suite also checks that both colour themes define every colour the views use).
   Git can exclude what the receiver already has.
 - **Discovery is local-network only, on purpose.** Sharing over the internet would need NAT
   traversal and a public DHT, and that would expose the computer.
-- **Transfers aren't encrypted on the wire.** Integrity is guaranteed by the hashes, but someone
-  on the same network could read the data. TLS or Noise (as libp2p uses) would be the next step.
+- **Discovery messages (UDP) aren't encrypted.** Transfers are (TLS, after pairing), but the
+  "who is here" messages show computer names and repository keys to the local network.
+- **A 6-digit code** is the usual trade-off between safety and ease (Bluetooth uses the same):
+  an attacker in the middle has a one-in-a-million chance per attempt, and every attempt shows
+  a pairing request on screen.
 - **Specialised file previews** (`ISpecializedFileHandler`) were an optional feature and weren't
   built.

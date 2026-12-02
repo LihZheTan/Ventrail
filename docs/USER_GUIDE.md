@@ -107,12 +107,26 @@ home Wi-Fi or a phone hotspot. Nothing goes through the internet or the cloud.
 ### Send a repository
 - With your folder open, click **Share via P2P**. Ventrail tells computers nearby that you have it.
 
+### Pair with the other computer (once)
+Before two computers can share, they **pair**. You only do this once for each computer.
+1. In **Discovered Peers**, click **Pair** next to the other computer.
+2. Both screens now show a **6-digit code**.
+3. Check that the two codes are **the same**:
+   - on your computer, click **Codes match**;
+   - on the other computer, click **Allow**.
+4. Done. The computers now recognise each other, and **every transfer between them is
+   encrypted**, so nobody else on the network can read your files.
+
+> **If the codes are different, click Cancel.** Another device may be pretending to be that
+> computer. If Ventrail says a computer's *"security certificate changed"*, only pair again if you
+> know Ventrail was reinstalled there.
+
 ### Get a copy or the latest version
 
 ![Peer-to-peer](images/network.png)
 
-- **Discovered Peers** lists every computer running Ventrail with sharing on, each with the
-  repositories it shares.
+- **Discovered Peers** lists every computer running Ventrail with sharing on. Computers you have
+  paired with also show the repositories they share.
 - **Download a copy** creates a new folder with the whole history and opens it.
   - You don't need a folder open first: use *"Get a repository from another computer"* on the
     Welcome page.
@@ -148,7 +162,8 @@ home Wi-Fi or a phone hotspot. Nothing goes through the internet or the cloud.
 
 ## 8. Good to know
 
-- Ventrail's settings live in `%LocalAppData%\Ventrail`: your computer's peer id, recent folders,
+- Ventrail's settings live in `%LocalAppData%\Ventrail`: your computer's peer id, its security
+  certificate (encrypted for your Windows account), the computers you paired with, recent folders,
   and versions waiting to be sent or received.
 - Your history is stored in a hidden `.git` folder inside your project. **Don't delete it**, or
   your saved versions are gone. The folder also works with any normal Git tool.

@@ -39,6 +39,10 @@ Kademlia DHT.
   - Finds other computers by LAN broadcast plus a Kademlia DHT.
   - Downloads a copy, or gets the latest version, in 1 MB blocks, each checked by SHA-256.
   - Resumes after interruptions, and never overwrites your work.
+- **Encrypted, paired transfers.**
+  - Every connection is encrypted with TLS; each computer has its own certificate.
+  - Two computers pair once by comparing a 6-digit code on both screens. Only paired computers
+    can see or download what you share.
 - **Safe networking.**
   - A read-only firewall audit, then one clearly explained Windows prompt.
   - Rules are limited to Ventrail, its two ports and the local network.
@@ -71,7 +75,7 @@ Studio, choose the **Ventrail (Demo data)** launch profile in the ▼ next to th
 powershell -ExecutionPolicy Bypass -File tests\run-all.ps1
 ```
 
-This runs 400 checks in 10 suites, up to an end-to-end run of two real nodes on slow, frozen and
+This runs 465 checks in 11 suites, up to an end-to-end run of two real nodes on slow, frozen and
 busy networks. See [tests/README.md](tests/README.md).
 
 ## Build a release

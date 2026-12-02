@@ -12,14 +12,16 @@ using System.Threading.Tasks;
 using Ventrail.Models;
 using Ventrail.Services.Contracts;
 using Ventrail.Services.Implementations.Dht;
+using Ventrail.Services.Implementations.Security;
 using Ventrail.Services.Implementations.Transfer;
 
 namespace Ventrail.Services.Implementations;
 
 /// <summary>
 /// The peer-to-peer node: firewall check and permission (FirewallAuditor), and listening on:
-///  - TCP 4001, which answers with a hello line ("VENTRAIL/1 &lt;peer id&gt;") and then serves
-///    version transfers (see NetworkNodeCoordinator.Transfer.cs);
+///  - TCP 4001, which encrypts each connection (TLS), answers with a hello line
+///    ("VENTRAIL/2 &lt;peer id&gt;") and then serves pairing and version transfers
+///    (see NetworkNodeCoordinator.Pairing.cs and NetworkNodeCoordinator.Transfer.cs);
 ///  - UDP 4002, which answers discovery and DHT messages (see DiscoveryMessage).
 /// Peers are found in the two steps libp2p uses on a local network:
 ///  1. a LAN broadcast ("is any Ventrail here?") finds the first peers, like libp2p's mDNS;
@@ -32,7 +34,7 @@ public partial class NetworkNodeCoordinator : INetworkNodeCoordinator, IDisposab
 {
     public const int DefaultTcpPort = 4001;   // libp2p's common default port
     public const int DefaultUdpPort = 4002;
-    public const string HelloPrefix = "VENTRAIL/1";
+    public const string HelloPrefix = "VENTRAIL/2";   // 2: connections are encrypted (TLS) and need pairing
     public const string DiscoveryQuestion = DiscoveryMessage.Hello;
     public const string DiscoveryAnswer = DiscoveryMessage.HelloAnswer;
 
@@ -103,6 +105,9 @@ public partial class NetworkNodeCoordinator : INetworkNodeCoordinator, IDisposab
         DisplayName = DiscoveryMessage.CleanName(displayName ?? Environment.MachineName);
         _fixedTargets = discoveryTargets?.ToList();
         _table = new KademliaRoutingTable(LocalPeerId);
+        // The certificate is made the first time it is needed (it takes a moment).
+        _identity = new Lazy<NodeIdentity>(() => NodeIdentity.LoadOrCreate(_dataFolder, LocalPeerId));
+        _trust = new TrustedPeerStore(_dataFolder);
     }
 
     private IReadOnlyList<(int Port, string Protocol)> Ports => new[] { (LocalPort, "TCP"), (DiscoveryPort, "UDP") };
@@ -150,6 +155,7 @@ public partial class NetworkNodeCoordinator : INetworkNodeCoordinator, IDisposab
                 return true;
             }
 
+            _ = Identity;   // ready before the first computer connects
             TcpListener? tcp = null;
             UdpClient? udp = null;
             try
@@ -199,6 +205,10 @@ public partial class NetworkNodeCoordinator : INetworkNodeCoordinator, IDisposab
     public void Dispose()
     {
         StopListening();
+        if (_identity.IsValueCreated)
+        {
+            _identity.Value.Dispose();
+        }
     }
 
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken stop)
@@ -491,7 +501,8 @@ public partial class NetworkNodeCoordinator : INetworkNodeCoordinator, IDisposab
     {
         Run(async () =>
         {
-            using var session = await OpenSessionAsync(targetPeerId, CancellationToken.None);
+            // Only the encrypted hello is exchanged, so this works before pairing too.
+            using var session = await OpenSessionAsync(targetPeerId, CancellationToken.None, forPairing: true);
             await session.SendAsync("BYE", CancellationToken.None);
         });
         _table.Update(targetPeerId, p => p.IsConnected = true);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Ventrail.Models;
 using Ventrail.Services.Contracts;
 
@@ -138,6 +139,51 @@ public class MockNetworkNodeCoordinator : INetworkNodeCoordinator
         return true;
     }
 
+    // ---------- pairing: LAB-PC-02 is already paired; SUPERVISOR-LAPTOP shows the pairing steps ----------
+
+    private readonly HashSet<string> _paired = new() { "vt-a1b2c3d4e5f6" };
+
+    public string Fingerprint => new('c', 64);
+
+    public bool IsPaired(string peerId)
+    {
+        return _paired.Contains(peerId);
+    }
+
+    public bool PairWith(string peerId, Func<string, CancellationToken, Task<bool>> confirmCode)
+    {
+        Thread.Sleep(400);
+        if (!_known.Any(p => p.PeerId == peerId))
+        {
+            throw new VentrailException("Ventrail no longer knows this computer. Search for peers again.");
+        }
+
+        if (!confirmCode("482 913", CancellationToken.None).GetAwaiter().GetResult())
+        {
+            return false;
+        }
+
+        Thread.Sleep(600);   // the other person confirming
+        _paired.Add(peerId);
+        PeersChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    public bool Unpair(string peerId)
+    {
+        bool removed = _paired.Remove(peerId);
+        PeersChanged?.Invoke(this, EventArgs.Empty);
+        return removed;
+    }
+
+    public Func<PairingRequest, CancellationToken, Task<bool>>? PairingApprover { get; set; }
+
+    public event EventHandler<PairingRequest>? PeerPaired
+    {
+        add { }
+        remove { }
+    }
+
     // ---------- transfers: LAB-PC-02 has a newer version of whatever is shared here, and
     // both computers offer a "Group-Report" repository that can be downloaded as a new copy. ----------
 
@@ -151,6 +197,11 @@ public class MockNetworkNodeCoordinator : INetworkNodeCoordinator
         Thread.Sleep(200);
         var peer = _known.FirstOrDefault(p => p.PeerId == peerId)
                    ?? throw new VentrailException("Ventrail no longer knows this computer. Search for peers again.");
+        if (!IsPaired(peerId))
+        {
+            throw new NotPairedException(peerId, $"Pair with {peer.Title} first.");
+        }
+
         var list = new List<OfferedRepository>();
         if (peer == _known.FirstOrDefault())
         {

@@ -242,9 +242,13 @@
                                             CommandParameter="{Binding}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                <Setter Property="Content" Value="Connect"/>
-                                                <Setter Property="ToolTip" Value="Check that this computer answers as the peer it claims to be"/>
+                                                <Setter Property="Content" Value="Pair"/>
+                                                <Setter Property="ToolTip" Value="Pair once: both screens show the same 6-digit code. After that, this computer can see and download what you share, over an encrypted connection."/>
                                                 <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPaired}" Value="True">
+                                                        <Setter Property="Content" Value="Connect"/>
+                                                        <Setter Property="ToolTip" Value="Paired. Check that this computer answers as the peer it claims to be (encrypted connection)"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsConnected}" Value="True">
                                                         <Setter Property="Content" Value="Connected"/>
                                                         <Setter Property="IsEnabled" Value="False"/>

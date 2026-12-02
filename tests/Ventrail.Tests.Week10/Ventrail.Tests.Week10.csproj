@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Ventrail\Ventrail.csproj" />
     <Compile Include="..\Shared\TestPaths.cs" Link="TestPaths.cs" />
+    <Compile Include="..\Shared\TlsTestClient.cs" Link="TlsTestClient.cs" />
   </ItemGroup>
 </Project>
