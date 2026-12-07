@@ -1,4 +1,4 @@
-<img src="Ventrail/Assets/Ventrail.png" alt="Ventrail logo: a friendly blue dog" width="96" align="right">
+<img src="Ventrail/Assets/Ventrail.png" alt="Ventrail logo: two white rings on a red circle" width="96" align="right">
 
 # Ventrail
 
@@ -17,7 +17,7 @@ Kademlia DHT.
 ## Features
 
 - **Launcher-style layout.** A dark navigation sidebar holds:
-  - the dog logo, the current repository and branch;
+  - the Ventrail logo, the current repository and branch;
   - *Home*, *Changes*, *History* and *Network*, with counts for changed files and peers found.
 
   Each page has a bold header with its own actions, and the Changes page shows the diff of the
