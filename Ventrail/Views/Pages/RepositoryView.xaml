@@ -471,6 +471,20 @@
                         BorderThickness="0,0,0,1" Padding="16,8,10,8">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource OutlineButton}" Command="{Binding OpenSelectedFileCommand}" Margin="0,0,6,0"
+                                    ToolTip="Open this file in its usual app">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8E5;" FontSize="12" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Open file"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource OutlineButton}" Command="{Binding OpenSelectedFileLocationCommand}" Margin="0,0,6,0"
+                                    ToolTip="Show this file in File Explorer">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="12" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Open file location"/>
+                                </StackPanel>
+                            </Button>
                             <Button Style="{StaticResource OutlineButton}" Command="{Binding ViewChangesCommand}" Margin="0,0,6,0"
                                     ToolTip="Show the comparison full-size (or double-click the file)">
                                 <StackPanel Orientation="Horizontal">

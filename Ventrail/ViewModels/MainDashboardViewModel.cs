@@ -126,7 +126,8 @@ public partial class MainDashboardViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedFile))]
-    [NotifyCanExecuteChangedFor(nameof(DiscardSelectedFileCommand), nameof(ViewChangesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DiscardSelectedFileCommand), nameof(ViewChangesCommand),
+                                nameof(OpenSelectedFileCommand), nameof(OpenSelectedFileLocationCommand))]
     private FileAsset? _selectedFile;
 
     // Full-size comparison overlay.

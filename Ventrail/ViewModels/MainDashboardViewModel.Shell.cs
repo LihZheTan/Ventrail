@@ -104,6 +104,86 @@ public partial class MainDashboardViewModel
         }
     }
 
+    // ---------- the selected file: open it, or show it in File Explorer ----------
+
+    // Full path of the selected file on disk, or null if it would fall outside the open folder.
+    private string? SelectedFileFullPath()
+    {
+        if (SelectedFile is null || string.IsNullOrEmpty(CurrentDirectory))
+        {
+            return null;
+        }
+        string root = Path.GetFullPath(CurrentDirectory);
+        string full = Path.GetFullPath(Path.Combine(root, SelectedFile.FilePath.Replace('/', Path.DirectorySeparatorChar)));
+        string rootWithSlash = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
+        return full.StartsWith(rootWithSlash, StringComparison.OrdinalIgnoreCase) ? full : null;
+    }
+
+    // A deleted file is no longer on disk, so there is nothing to open.
+    private bool CanOpenSelectedFile() => SelectedFile is not null && SelectedFile.TrackStatus != "Deleted";
+
+    // "Open file": opens the selected file in its usual app (Word, Notepad, Photos ...).
+    [RelayCommand(CanExecute = nameof(CanOpenSelectedFile))]
+    private void OpenSelectedFile()
+    {
+        string? path = SelectedFileFullPath();
+        if (path is null || !File.Exists(path))
+        {
+            ShowToast("This file is not on your computer any more, so it cannot be opened.", ToastKind.Error);
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // No app is set to open this kind of file: let Windows ask which app to use.
+            try
+            {
+                Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL {path}") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                ShowToast($"Could not open the file: {ex.Message}", ToastKind.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Could not open the file: {ex.Message}", ToastKind.Error);
+        }
+    }
+
+    // "Open file location": opens File Explorer with the selected file highlighted.
+    // For a deleted file it opens the nearest folder that still exists.
+    [RelayCommand(CanExecute = nameof(HasSelectedFile))]
+    private void OpenSelectedFileLocation()
+    {
+        string? path = SelectedFileFullPath();
+        if (path is null)
+        {
+            return;
+        }
+        try
+        {
+            if (File.Exists(path))
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+                return;
+            }
+            string? folder = Path.GetDirectoryName(path);
+            while (folder is not null && !Directory.Exists(folder))
+            {
+                folder = Path.GetDirectoryName(folder);
+            }
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder ?? CurrentDirectory}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Could not open File Explorer: {ex.Message}", ToastKind.Error);
+        }
+    }
+
     // Help > User guide: the copy shipped next to Ventrail.exe, or docs/ in the source folder.
     [RelayCommand]
     private void OpenUserGuide()
