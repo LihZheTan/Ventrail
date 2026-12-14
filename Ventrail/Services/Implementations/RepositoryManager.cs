@@ -477,23 +477,7 @@ public class RepositoryManager : IRepositoryManager
         {
             // New file: every line is added. Deleted file: every line is removed.
             string text = onDisk ? File.ReadAllText(full) : saved!.GetContentText(new FilteringOptions(filePath));
-            var kind = onDisk ? DiffLineKind.Added : DiffLineKind.Removed;
-            int n = 0;
-            foreach (string line in SplitLines(text))
-            {
-                if (++n > MaxDiffLines)
-                {
-                    diff.IsTruncated = true;
-                    break;
-                }
-                diff.Lines.Add(new DiffLine
-                {
-                    Kind = kind,
-                    Text = line,
-                    NewLineNumber = onDisk ? n : null,
-                    OldLineNumber = onDisk ? null : n
-                });
-            }
+            AddWholeFile(diff, text, onDisk ? DiffLineKind.Added : DiffLineKind.Removed);
         }
         else
         {
@@ -520,6 +504,116 @@ public class RepositoryManager : IRepositoryManager
 
         return diff;
     }, filePath);
+    }
+
+    public FileDiff GetFileDiffInCommit(string filePath, string commitHash)
+    {
+        return Use(repo =>
+    {
+        Commit commit = repo.Lookup<Commit>(commitHash)
+            ?? throw new VentrailException($"Version {commitHash[..Math.Min(7, commitHash.Length)]} was not found.");
+
+        // What this version did to the file, compared with the version before it. Uses the same
+        // comparison as GetFilesInCommit, so a renamed file is compared with its old name.
+        Tree? parentTree = commit.Parents.FirstOrDefault()?.Tree;
+        using TreeChanges changes = repo.Diff.Compare<TreeChanges>(parentTree, commit.Tree);
+        TreeEntryChanges? change = changes.FirstOrDefault(c => c.Path == filePath);
+        string oldPath = change?.OldPath is { Length: > 0 } p ? p : filePath;
+
+        Blob? before = parentTree?[oldPath]?.Target as Blob;
+        Blob? after = commit[filePath]?.Target as Blob;
+        var diff = new FileDiff { FilePath = filePath };
+
+        if (before == null && after == null)
+        {
+            diff.Message = $"\"{filePath}\" is not part of this version.";
+            return diff;
+        }
+        if (change == null)
+        {
+            diff.Message = "This version did not change this file.";
+            return diff;
+        }
+
+        long size = Math.Max(before?.Size ?? 0, after?.Size ?? 0);
+        if (NotebookReader.IsNotebook(filePath) && size <= MaxNotebookBytes)
+        {
+            FileDiff? notebook = NotebookDiff.Build(filePath,
+                before?.GetContentText(), after?.GetContentText(), MaxDiffLines);
+            if (notebook != null)
+            {
+                return notebook;
+            }
+        }
+
+        if (size > MaxDiffBytes)
+        {
+            diff.Message = "This file is too large to compare line by line. You can still restore the whole file.";
+            return diff;
+        }
+        if (before?.IsBinary == true || after?.IsBinary == true)
+        {
+            diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
+                           "compared line by line. You can still restore the whole file.";
+            return diff;
+        }
+
+        if (before == null || after == null)
+        {
+            // Added in this version: every line is new. Deleted in this version: every line is gone.
+            bool added = before == null;
+            Blob blob = (added ? after : before)!;
+            AddWholeFile(diff, blob.GetContentText(new FilteringOptions(added ? filePath : oldPath)),
+                added ? DiffLineKind.Added : DiffLineKind.Removed);
+        }
+        else
+        {
+            ContentChanges content = repo.Diff.Compare(before, after, new CompareOptions { ContextLines = 3 });
+            if (content.IsBinaryComparison)
+            {
+                diff.Message = "This file can't be compared line by line.";
+                return diff;
+            }
+            diff.IsTruncated = ParsePatch(content.Patch ?? string.Empty, diff.Lines);
+        }
+
+        diff.LinesAdded = diff.Lines.Count(l => l.Kind == DiffLineKind.Added);
+        diff.LinesRemoved = diff.Lines.Count(l => l.Kind == DiffLineKind.Removed);
+        if (oldPath != filePath)
+        {
+            diff.Note = $"Renamed from {oldPath}";
+        }
+        if (diff.Lines.Count == 0)
+        {
+            diff.Message = oldPath != filePath ? $"Renamed from {oldPath}, with no text changes."
+                         : before == null ? "This file was added empty."
+                         : after == null ? "The deleted file was empty."
+                         : "No text changes (only the file's details, such as line endings, changed).";
+        }
+
+        return diff;
+    }, filePath);
+    }
+
+    // Every line of a new or deleted file, as added or removed lines.
+    private static void AddWholeFile(FileDiff diff, string text, DiffLineKind kind)
+    {
+        int n = 0;
+        foreach (string line in SplitLines(text))
+        {
+            if (++n > MaxDiffLines)
+            {
+                diff.IsTruncated = true;
+                break;
+            }
+            diff.Lines.Add(new DiffLine
+            {
+                Kind = kind,
+                Text = line,
+                NewLineNumber = kind == DiffLineKind.Added ? n : null,
+                OldLineNumber = kind == DiffLineKind.Removed ? n : null
+            });
+        }
     }
 
     // Turns unified-diff text ("@@ -3,4 +3,5 @@", "+added", "-removed", " same") into DiffLines.

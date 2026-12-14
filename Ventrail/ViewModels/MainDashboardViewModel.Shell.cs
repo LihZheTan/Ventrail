@@ -83,6 +83,56 @@ public partial class MainDashboardViewModel
         }
     }
 
+    // ---------- History: what the selected version changed in the selected file ----------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCommitDiffLines))]
+    private FileDiff? _commitDiff;
+
+    [ObservableProperty] private bool _isCommitDiffLoading;
+
+    public bool HasCommitDiffLines => CommitDiff?.CanShowLines == true;
+
+    private int _commitDiffRequest;
+
+    partial void OnSelectedCommitFileChanged(FileAsset? value) => _ = LoadCommitDiffAsync(value);
+
+    private async Task LoadCommitDiffAsync(FileAsset? file)
+    {
+        int request = ++_commitDiffRequest;   // a newer selection wins over a slower, older one
+        string? hash = SelectedCommit?.Hash;
+        if (file is null || hash is null)
+        {
+            CommitDiff = null;
+            IsCommitDiffLoading = false;
+            return;
+        }
+        IsCommitDiffLoading = true;
+        try
+        {
+            string path = file.FilePath;
+            var diff = await Background(() => _repo.GetFileDiffInCommit(path, hash));
+            if (request == _commitDiffRequest)
+            {
+                CommitDiff = diff;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (request == _commitDiffRequest)
+            {
+                CommitDiff = new FileDiff { FilePath = file.FilePath, Message = $"Could not compare this file: {ex.Message}" };
+            }
+        }
+        finally
+        {
+            if (request == _commitDiffRequest)
+            {
+                IsCommitDiffLoading = false;
+            }
+        }
+    }
+
     // ---------- menu commands ----------
 
     [RelayCommand]

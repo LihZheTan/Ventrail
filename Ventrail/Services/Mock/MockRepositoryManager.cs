@@ -181,6 +181,21 @@ public class MockRepositoryManager : IRepositoryManager
         return diff;
     }
 
+    public FileDiff GetFileDiffInCommit(string filePath, string commitHash)
+    {
+        if (!GetFilesInCommit(commitHash).Any(f => f.FilePath == filePath))
+        {
+            return new FileDiff { FilePath = filePath, Message = $"\"{filePath}\" is not part of this version." };
+        }
+        if (filePath.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || filePath.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+        {
+            FileDiff sample = GetFileDiff("notes/todo.md");   // the demo's one text comparison
+            sample.FilePath = filePath;
+            return sample;
+        }
+        return GetFileDiff(filePath);   // Word, pictures ...: "can't be compared line by line"
+    }
+
     // ---------- helpers ----------
 
     private void AddCommit(string message, string author, DateTime when, params FileAsset[] files)

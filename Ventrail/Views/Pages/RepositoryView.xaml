@@ -582,13 +582,21 @@
                     </DockPanel>
                 </Border>
 
-                <DockPanel Margin="20,14,20,0">
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource PaneTitle}">
+                <!-- Files in this version (top), then what the version changed in the selected one, line by line -->
+                <Grid Margin="20,14,20,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Style="{StaticResource PaneTitle}">
                         <Run Text="{Binding CommitFiles.Count, Mode=OneWay}"/> FILE(S) CHANGED IN THIS VERSION
                     </TextBlock>
-                    <Border Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top" MaxHeight="170">
                         <ListBox ItemsSource="{Binding CommitFiles}" SelectedItem="{Binding SelectedCommitFile}"
-                                 ItemContainerStyle="{StaticResource CompactListItem}">
+                                 ItemContainerStyle="{StaticResource CompactListItem}"
+                                 ToolTip="Pick a file to see, line by line, what this version changed in it">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
@@ -603,7 +611,26 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </Border>
-                </DockPanel>
+
+                    <StackPanel Grid.Row="2" Margin="0,14,0,4"
+                                Visibility="{Binding HasSelectedCommitFile, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Style="{StaticResource PaneTitle}" Text="WHAT THIS VERSION CHANGED"/>
+                        <TextBlock Text="{Binding CommitDiff.Summary}" FontSize="12" Foreground="{DynamicResource AccentBrush}"
+                                   TextWrapping="Wrap" Visibility="{Binding HasCommitDiffLines, Converter={StaticResource BoolToVis}}"
+                                   ToolTip="Green lines were added in this version, red lines were removed. Line numbers: before | after."/>
+                    </StackPanel>
+
+                    <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,14"
+                            Visibility="{Binding HasSelectedCommitFile, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <TextBlock Text="Comparing with the version before..." Style="{StaticResource SubtleText}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
+                                       Visibility="{Binding IsCommitDiffLoading, Converter={StaticResource BoolToVis}}"/>
+                            <ContentControl Content="{Binding CommitDiff}" ContentTemplate="{StaticResource DiffTemplate}"
+                                            Visibility="{Binding IsCommitDiffLoading, Converter={StaticResource InverseBoolToVis}}"/>
+                        </Grid>
+                    </Border>
+                </Grid>
             </DockPanel>
         </Grid>
 

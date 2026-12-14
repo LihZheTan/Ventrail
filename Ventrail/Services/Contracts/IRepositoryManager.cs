@@ -45,6 +45,10 @@ public interface IRepositoryManager
     // Line-by-line comparison of a changed file with its last saved version.
     FileDiff GetFileDiff(string filePath);
 
+    // Line-by-line comparison of what one saved version changed in a file (that version
+    // against the version before it). Shown on the History page.
+    FileDiff GetFileDiffInCommit(string filePath, string commitHash);
+
     // Add the versions from a verified package received from another computer.
     // Files only change for a clean fast-forward; otherwise the received version is kept aside.
     ImportResult ImportVersionPackage(string packageFile, string headHash, string branch, string sourceName);

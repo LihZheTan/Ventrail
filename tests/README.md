@@ -16,6 +16,7 @@ development week that introduced the feature.
 | Redesign | 22 | Light/dark themes are complete, summary + description commits, inline diff, navigation and theme commands |
 | Notebook | 40 | Jupyter notebooks (`.ipynb`): reading cells, tracking, cell-by-cell diff without outputs, restore |
 | Pairing | 54 | Encryption (TLS) and pairing: certificates, trusted computers, the 6-digit code, decline/cancel on either side, forgotten or changed computers, a wire capture with nothing readable, the pairing dialogs |
+| History | 25 | History page: what each saved version changed in a file, line by line (new, edited, deleted, renamed, binary, notebook files), and picking versions and files in the real ViewModel |
 | Regression | 38 | Bugs found in the bug check: names with `[ ]`, names sent by peers, nested Git folders, quick ticks, read-only files |
 
 ## Run

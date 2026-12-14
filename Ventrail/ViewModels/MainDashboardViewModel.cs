@@ -139,6 +139,7 @@ public partial class MainDashboardViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreSelectedFileCommand))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedCommitFile))]
     private FileAsset? _selectedCommitFile;
 
     public int StagedCount => Changes.Count(c => c.IsStaged);
@@ -149,6 +150,7 @@ public partial class MainDashboardViewModel : ObservableObject
     public bool HasPeers => ActivePeers.Count > 0;
     public string LatestVersionHash => History.FirstOrDefault()?.ShortHash ?? "none yet";
     public bool HasSelectedCommit => SelectedCommit is not null;
+    public bool HasSelectedCommitFile => SelectedCommitFile is not null;
 
     // Folder name only, e.g. "Thesis" (used in headers and the Network page).
     public string RepoName => string.IsNullOrEmpty(CurrentDirectory) ? string.Empty
@@ -173,6 +175,8 @@ public partial class MainDashboardViewModel : ObservableObject
         {
             foreach (var f in _repo.GetFilesInCommit(value.Hash))
                 CommitFiles.Add(f);
+            // Show the first file's line-by-line changes straight away.
+            SelectedCommitFile = CommitFiles.FirstOrDefault();
         }
         catch (Exception ex)
         {
