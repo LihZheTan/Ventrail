@@ -6,6 +6,7 @@ public enum AppPage
     Welcome,
     Staging,
     History,
+    Files,      // file management: new folder, rename, move, delete
     Network,
     Summary     // Session Summary, shown from the Exit button
 }

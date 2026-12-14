@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -91,6 +93,11 @@ public partial class MainDashboardViewModel
         DialogCancelText = cancelText;
         DialogIcon = icon;
         DialogCode = code;
+        IsDialogInputVisible = false;   // AskForTextAsync / AskToChooseAsync turn these on after this call
+        DialogInput = string.Empty;
+        DialogChoices.Clear();
+        DialogChoice = null;
+        OnPropertyChanged(nameof(HasDialogChoices));
         IsDialogOpen = true;
         if (cancel.CanBeCanceled)
         {
@@ -116,6 +123,43 @@ public partial class MainDashboardViewModel
         }
 
         return result.Task;
+    }
+
+    // ---- text box and list in the dialog (Files page: names and "Move to...") ----
+
+    [ObservableProperty] private bool _isDialogInputVisible;
+    [ObservableProperty] private string _dialogInput = string.Empty;
+
+    public ObservableCollection<string> DialogChoices { get; } = new();
+    [ObservableProperty] private string? _dialogChoice;
+    public bool HasDialogChoices => DialogChoices.Count > 0;
+
+    /// <summary>Asks for a name. Returns the trimmed text, or null if the user cancelled.</summary>
+    public async Task<string?> AskForTextAsync(string title, string message, string initialText,
+                                               string confirmText, string icon = "")
+    {
+        var answer = AskAsync(title, message, confirmText, "Cancel", icon);
+        DialogInput = initialText;
+        IsDialogInputVisible = true;
+        return await answer ? DialogInput.Trim() : null;
+    }
+
+    /// <summary>Asks the user to pick one item from a list. Returns it, or null if cancelled.</summary>
+    public async Task<string?> AskToChooseAsync(string title, string message, IEnumerable<string> choices,
+                                                string confirmText, string icon = "")
+    {
+        var answer = AskAsync(title, message, confirmText, "Cancel", icon);
+        foreach (string c in choices)
+        {
+            DialogChoices.Add(c);
+        }
+        OnPropertyChanged(nameof(HasDialogChoices));
+        DialogChoice = DialogChoices.FirstOrDefault();
+        bool ok = await answer;
+        string? choice = DialogChoice;
+        DialogChoices.Clear();
+        OnPropertyChanged(nameof(HasDialogChoices));
+        return ok ? choice : null;
     }
 
     [RelayCommand]

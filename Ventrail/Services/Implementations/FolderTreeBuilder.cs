@@ -12,7 +12,7 @@ namespace Ventrail.Services.Implementations;
 /// </summary>
 public static class FolderTreeBuilder
 {
-    public static List<FolderNode> FromDirectory(string root, int maxDepth = 3, int maxEntries = 400)
+    public static List<FolderNode> FromDirectory(string root, int maxDepth = 6, int maxEntries = 2000)
     {
         int count = 0;
         return Walk(new DirectoryInfo(root), root, 1, maxDepth, maxEntries, ref count);
@@ -65,7 +65,7 @@ public static class FolderTreeBuilder
                 {
                     Name = sub.Name,
                     IsFolder = true,
-                    RelativePath = Path.GetRelativePath(root, sub.FullName)
+                    RelativePath = Path.GetRelativePath(root, sub.FullName).Replace('\\', '/')
                 };
                 if (depth < maxDepth)
                 {
@@ -86,7 +86,7 @@ public static class FolderTreeBuilder
                 {
                     Name = file.Name,
                     IsFolder = false,
-                    RelativePath = Path.GetRelativePath(root, file.FullName)
+                    RelativePath = Path.GetRelativePath(root, file.FullName).Replace('\\', '/')
                 });
             }
         }

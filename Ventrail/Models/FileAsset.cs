@@ -47,6 +47,36 @@ public partial class FileAsset : ObservableObject
         _ => "\uE7C3"                                                                                        // other
     };
 
+    // ---- the "go back to the last saved version" button above the comparison ----
+    // One action (Git's "discard changes"), but what it does depends on the change, so its
+    // label says it: a deleted file comes BACK, a new file goes AWAY, an edit is undone.
+
+    public string UndoLabel => TrackStatus switch
+    {
+        "Deleted" => "Restore file",
+        "Added" => "Remove",
+        "Renamed" => "Undo rename",
+        _ => "Undo changes"
+    };
+
+    public string UndoTip => TrackStatus switch
+    {
+        "Deleted" => "Bring this file back as it was in the last saved version",
+        "Added" => "This file was never saved in a version. Remove it from the folder (it goes to the Recycle Bin).",
+        "Renamed" => "Go back to the old name, as in the last saved version. The current copy goes to the Recycle Bin.",
+        _ => "Throw away your edits and go back to the last saved version. The current copy goes to the Recycle Bin."
+    };
+
+    public string UndoGlyph => TrackStatus switch
+    {
+        "Deleted" => "",   // restore arrow
+        "Added" => "",     // bin
+        _ => ""            // undo
+    };
+
+    // Restoring a deleted file loses nothing, so its button isn't shown in red.
+    public bool IsUndoDestructive => TrackStatus != "Deleted";
+
     public string DisplaySize => FormatSize(SizeInBytes);
 
     public static string FormatSize(long bytes)

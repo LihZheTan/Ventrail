@@ -49,6 +49,9 @@ public interface IRepositoryManager
     // against the version before it). Shown on the History page.
     FileDiff GetFileDiffInCommit(string filePath, string commitHash);
 
+    // True if the file or folder is part of the latest saved version (so History can bring it back).
+    bool HasSavedVersion(string relativePath);
+
     // Add the versions from a verified package received from another computer.
     // Files only change for a clean fast-forward; otherwise the received version is kept aside.
     ImportResult ImportVersionPackage(string packageFile, string headHash, string branch, string sourceName);

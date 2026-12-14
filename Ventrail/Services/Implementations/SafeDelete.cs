@@ -44,6 +44,51 @@ public static class SafeDelete
         return backupDir;
     }
 
+    /// <summary>
+    /// Same as MoveAway, for a whole folder (Files page "Delete"). Returns where it went.
+    /// Files inside that are read-only are made writable first, like MoveAway does.
+    /// </summary>
+    public static string MoveAwayFolder(string fullPath, string relativePath)
+    {
+        foreach (string file in Directory.EnumerateFiles(fullPath, "*", SearchOption.AllDirectories))
+        {
+            if (File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+            // Fail early, before anything moves, if a file inside is open in another program.
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+            }
+        }
+
+        if (IsFixedDrive(fullPath) && TrySendToRecycleBin(fullPath))
+        {
+            return RecycleBin;
+        }
+
+        string backupDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Ventrail", "Discarded", DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
+        string backup = Path.Combine(backupDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        CopyFolder(fullPath, backup);
+        Directory.Delete(fullPath, recursive: true);
+        return backupDir;
+    }
+
+    private static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.EnumerateFiles(from))
+        {
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)), overwrite: true);
+        }
+        foreach (string dir in Directory.EnumerateDirectories(from))
+        {
+            CopyFolder(dir, Path.Combine(to, Path.GetFileName(dir)));
+        }
+    }
+
     private static bool IsFixedDrive(string fullPath)
     {
         try
@@ -89,6 +134,7 @@ public static class SafeDelete
             pFrom = fullPath + "\0\0",   // list of paths, double-null terminated
             fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT
         };
-        return SHFileOperation(ref op) == 0 && !op.fAnyOperationsAborted && !File.Exists(fullPath);
+        return SHFileOperation(ref op) == 0 && !op.fAnyOperationsAborted
+               && !File.Exists(fullPath) && !Directory.Exists(fullPath);
     }
 }

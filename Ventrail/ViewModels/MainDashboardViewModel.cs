@@ -84,10 +84,12 @@ public partial class MainDashboardViewModel : ObservableObject
 
     // The open folder (empty when none is open).
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasRepo), nameof(RepoName))]
+    [NotifyPropertyChangedFor(nameof(HasRepo), nameof(RepoName), nameof(CanManageFiles))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(StageAllCommand),
                                 nameof(CommitCommand), nameof(ShareRepositoryCommand), nameof(AcceptSuggestionCommand),
-                                nameof(ShowInExplorerCommand))]
+                                nameof(ShowInExplorerCommand), nameof(NewFolderCommand), nameof(RenameNodeCommand),
+                                nameof(MoveNodeCommand), nameof(DeleteNodeCommand), nameof(OpenNodeCommand),
+                                nameof(ShowNodeInExplorerCommand))]
     private string _currentDirectory = string.Empty;
 
     [ObservableProperty] private string _branchName = string.Empty;
@@ -121,7 +123,8 @@ public partial class MainDashboardViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(StageAllCommand),
                                 nameof(CommitCommand), nameof(ShareRepositoryCommand), nameof(AcceptSuggestionCommand),
-                                nameof(ShowInExplorerCommand))]
+                                nameof(ShowInExplorerCommand), nameof(NewFolderCommand), nameof(RenameNodeCommand),
+                                nameof(MoveNodeCommand), nameof(DeleteNodeCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -485,25 +488,37 @@ public partial class MainDashboardViewModel : ObservableObject
     });
     }
 
-    // "Discard" for the selected file. Always asks first, and the current copy
-    // goes to the Recycle Bin, so a mis-click never loses work for good.
+    // The button above the comparison ("Undo changes", "Restore file", "Remove", "Undo rename":
+    // see FileAsset.UndoLabel). Always asks first, and any current copy goes to the Recycle Bin,
+    // so a mis-click never loses work for good.
     [RelayCommand(CanExecute = nameof(HasSelectedFile))]
     private Task DiscardSelectedFileAsync()
     {
-        return RunBusyAsync("Discarding changes...", async () =>
-    {
         var file = SelectedFile!;
-        string path = file.FilePath, status = file.TrackStatus;
-
-        string what = status switch
+        string path = file.FilePath, status = file.TrackStatus, name = Path.GetFileName(path);
+        var (busy, title, what, done) = status switch
         {
-            "Added" => "This file has never been saved in a version, so it will be removed from the folder " +
-                       "(moved to the Recycle Bin).",
-            "Deleted" => "The file will come back exactly as it was in the last saved version.",
-            _ => "Your unsaved edits will be thrown away and the file goes back to the last saved version. " +
-                 "The current copy is moved to the Recycle Bin first, so you can still get it back."
+            "Deleted" => ("Restoring file...", "Restore file?",
+                          "The file comes back exactly as it was in the last saved version.",
+                          $"Restored {name}."),
+            "Added" => ("Removing file...", "Remove this new file?",
+                        "It has never been saved in a version, so it will be removed from the folder " +
+                        "(moved to the Recycle Bin, where you can still get it back).",
+                        $"Removed {name}."),
+            "Renamed" => ("Undoing rename...", "Undo the rename?",
+                          "The file goes back to its old name, as in the last saved version. " +
+                          "The current copy is moved to the Recycle Bin first, so you can still get it back.",
+                          $"Undid the rename of {name}."),
+            _ => ("Undoing changes...", "Undo your changes?",
+                  "Your unsaved edits will be thrown away and the file goes back to the last saved version. " +
+                  "The current copy is moved to the Recycle Bin first, so you can still get it back.",
+                  $"Undid your changes to {name}.")
         };
-        if (!await AskAsync("Discard changes?", $"\"{path}\"\n\n{what}", "Discard", "Cancel", ""))
+
+        return RunBusyAsync(busy, async () =>
+    {
+        string confirm = status == "Deleted" ? "Restore" : file.UndoLabel;
+        if (!await AskAsync(title, $"\"{path}\"\n\n{what}", confirm, "Cancel", file.UndoGlyph))
         {
             return;
         }
@@ -515,16 +530,15 @@ public partial class MainDashboardViewModel : ObservableObject
             await RefreshTreeAsync();   // the file appeared or disappeared on disk
         }
 
-        string name = Path.GetFileName(path);
         string where = movedTo switch
         {
             null => string.Empty,
-            SafeDelete.RecycleBin => " The old copy is in the Recycle Bin.",
+            SafeDelete.RecycleBin => status == "Added" ? " It is in the Recycle Bin." : " The old copy is in the Recycle Bin.",
             _ => $" A copy of the old file was kept in {movedTo}."
         };
-        LogActivity($"Discarded changes to {path}" + (movedTo is null ? string.Empty : $" (old copy: {movedTo})"));
-        StatusText = $"Discarded changes to {path}.";
-        ShowToast($"Discarded changes to {name}.{where}", ToastKind.Success, 5);
+        LogActivity(done.Replace(name, path) + (movedTo is null ? string.Empty : $" (old copy: {movedTo})"));
+        StatusText = done.Replace(name, path);
+        ShowToast(done + where, ToastKind.Success, 5);
     });
     }
 
@@ -659,6 +673,13 @@ public partial class MainDashboardViewModel : ObservableObject
 
         LastScanText = $"Last scanned at {DateTime.Now:HH:mm}";
 
+        // The Files page explains the selected item using the changes found by this scan.
+        OnPropertyChanged(nameof(SelectedNodeChange));
+        OnPropertyChanged(nameof(SelectedNodeStatus));
+        OnPropertyChanged(nameof(SelectedNodeInfo));
+        OnPropertyChanged(nameof(SelectedNodeHint));
+        ShowNodeChangesCommand.NotifyCanExecuteChanged();
+
         UpdateSuggestion();
         RefreshPeerList();   // "Get latest" vs "Download a copy" depends on this history
         _ = ClassifyChangesAsync(files, root);
@@ -762,8 +783,9 @@ public partial class MainDashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(HasRecentRepositories));
     }
 
-    // Rebuilt only on open/refresh (not after every stage) so the user's expanded folders stay open.
-    private async Task RefreshTreeAsync()
+    // Rebuilt on open/refresh and after a file action (not after every stage). Folders that were open
+    // stay open, and the selection is kept, or moved to selectPath (where a renamed or moved item now is).
+    private async Task RefreshTreeAsync(string? selectPath = null)
     {
         string root = CurrentDirectory;
         var paths = Changes.Select(c => c.FilePath).ToList();
@@ -771,12 +793,31 @@ public partial class MainDashboardViewModel : ObservableObject
             ? FolderTreeBuilder.FromDirectory(root)
             : FolderTreeBuilder.FromPaths(paths));   // demo mode: folder isn't on disk
 
+        var expanded = new HashSet<string>(AllNodes(WorkspaceTree).Where(n => n.IsExpanded).Select(n => n.RelativePath));
+        string? select = selectPath ?? SelectedNode?.RelativePath;
+        FolderNode? selected = null;
+        foreach (var n in AllNodes(nodes))
+        {
+            // Open the folders the user had open, plus every folder above the item to select.
+            n.IsExpanded = expanded.Contains(n.RelativePath) ||
+                           (select != null && n.IsFolder && select.StartsWith(n.RelativePath + "/", StringComparison.Ordinal));
+            if (n.RelativePath == select)
+            {
+                n.IsSelected = true;
+                selected = n;
+            }
+        }
+
         WorkspaceTree.Clear();
         foreach (var n in nodes)
         {
             WorkspaceTree.Add(n);
         }
+        SelectedNode = selected;
     }
+
+    private static IEnumerable<FolderNode> AllNodes(IEnumerable<FolderNode> nodes) =>
+        nodes.SelectMany(n => new[] { n }.Concat(AllNodes(n.Children)));
 
     // Runs work on a background thread (like Task.Run) so the window never freezes, but catches any
     // error ON that thread and re-throws it here, where RunBusyAsync handles it. Same behaviour as

@@ -35,6 +35,7 @@
         <KeyBinding Gesture="Ctrl+1" Command="{Binding NavigateToStagingCommand}"/>
         <KeyBinding Gesture="Ctrl+2" Command="{Binding NavigateToHistoryCommand}"/>
         <KeyBinding Gesture="Ctrl+3" Command="{Binding NavigateToNetworkCommand}"/>
+        <KeyBinding Gesture="Ctrl+4" Command="{Binding NavigateToFilesCommand}"/>
         <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding ShowInExplorerCommand}"/>
         <KeyBinding Key="F1" Command="{Binding OpenUserGuideCommand}"/>
         <KeyBinding Key="Escape" Command="{Binding CancelDialogCommand}"/>
@@ -142,6 +143,9 @@
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="&#xE81C;" Content="History" IsEnabled="{Binding HasRepo}"
                                  ToolTip="Saved versions (Ctrl+2)"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:AppPage.History}}"/>
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="&#xE8B7;" Content="Files" IsEnabled="{Binding HasRepo}"
+                                 ToolTip="Organise files: new folder, rename, move, delete (Ctrl+4)"
+                                 IsChecked="{Binding CurrentPage, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:AppPage.Files}}"/>
                     <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" Tag="&#xE72D;"
                                  ToolTip="Share versions with computers on your network (Ctrl+3)"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:AppPage.Network}}">
@@ -238,6 +242,8 @@
                     </Style>
                 </pages:RepositoryView.Style>
             </pages:RepositoryView>
+            <pages:FilesView
+                Visibility="{Binding CurrentPage, Converter={StaticResource EnumToVis}, ConverterParameter={x:Static vm:AppPage.Files}}"/>
             <pages:NetworkView
                 Visibility="{Binding CurrentPage, Converter={StaticResource EnumToVis}, ConverterParameter={x:Static vm:AppPage.Network}}"/>
             <pages:SummaryView
@@ -330,6 +336,29 @@
                                FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
                                AutomationProperties.Name="Pairing code"/>
                 </Border>
+                <!-- A name to type (Files page: New folder, Rename). Enter = confirm -->
+                <TextBox x:Name="DialogInputBox" Text="{Binding DialogInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,20"
+                         Padding="8,6" FontSize="13.5" AutomationProperties.Name="Name"
+                         Visibility="{Binding IsDialogInputVisible, Converter={StaticResource BoolToVis}}"
+                         IsVisibleChanged="DialogInputBox_IsVisibleChanged">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding ConfirmDialogCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
+                <!-- A choice from a list (Files page: Move to...) -->
+                <ListBox ItemsSource="{Binding DialogChoices}" SelectedItem="{Binding DialogChoice}" MaxHeight="220"
+                         Margin="0,0,0,20" AutomationProperties.Name="Folders"
+                         Visibility="{Binding HasDialogChoices, Converter={StaticResource BoolToVis}}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="12" Margin="0,0,8,0"
+                                           Foreground="{DynamicResource SubtleTextBrush}"/>
+                                <TextBlock Text="{Binding}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="{Binding DialogCancelText}" Command="{Binding CancelDialogCommand}"
                             MinWidth="92" Margin="0,0,10,0" IsCancel="True">

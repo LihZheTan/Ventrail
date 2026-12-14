@@ -176,7 +176,7 @@ public class MockRepositoryManager : IRepositoryManager
         else
         {
             diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
-                           "compared line by line. You can still restore or discard the whole file.";
+                           "compared line by line. You can still undo the changes to the whole file.";
         }
         return diff;
     }
@@ -194,6 +194,13 @@ public class MockRepositoryManager : IRepositoryManager
             return sample;
         }
         return GetFileDiff(filePath);   // Word, pictures ...: "can't be compared line by line"
+    }
+
+    public bool HasSavedVersion(string relativePath)
+    {
+        string path = relativePath.Replace('\\', '/').Trim('/');
+        return path.Length > 0 && _filesByCommit.Values.Any(files =>
+            files.Any(f => f.FilePath == path || f.FilePath.StartsWith(path + "/")));
     }
 
     // ---------- helpers ----------

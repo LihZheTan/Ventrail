@@ -524,7 +524,7 @@ public partial class MainDashboardViewModel
             ImportOutcome.AlreadyUpToDate => ($"You already have {offer.PeerName}'s latest version.", ToastKind.Success),
             ImportOutcome.AlreadyNewer => ($"You already have {offer.PeerName}'s version, plus newer ones of your own.", ToastKind.Success),
             ImportOutcome.WaitingForSave => ($"{offer.PeerName}'s newer version arrived, but you have unsaved changes, so your files " +
-                                             "were not touched. Save or discard your changes, then click Get latest again.", ToastKind.Info),
+                                             "were not touched. Save or undo your changes, then click Get latest again.", ToastKind.Info),
             ImportOutcome.Diverged => ($"You and {offer.PeerName} each saved different versions. Theirs was kept separately, so " +
                                        "nothing of yours was overwritten. Combining both isn't supported yet.", ToastKind.Info),
             _ => ($"Received {offer.Name} from {offer.PeerName}.", ToastKind.Success)

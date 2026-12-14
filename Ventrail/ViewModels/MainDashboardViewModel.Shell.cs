@@ -176,32 +176,7 @@ public partial class MainDashboardViewModel
     [RelayCommand(CanExecute = nameof(CanOpenSelectedFile))]
     private void OpenSelectedFile()
     {
-        string? path = SelectedFileFullPath();
-        if (path is null || !File.Exists(path))
-        {
-            ShowToast("This file is not on your computer any more, so it cannot be opened.", ToastKind.Error);
-            return;
-        }
-        try
-        {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            // No app is set to open this kind of file: let Windows ask which app to use.
-            try
-            {
-                Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL {path}") { UseShellExecute = true });
-            }
-            catch (Exception ex)
-            {
-                ShowToast($"Could not open the file: {ex.Message}", ToastKind.Error);
-            }
-        }
-        catch (Exception ex)
-        {
-            ShowToast($"Could not open the file: {ex.Message}", ToastKind.Error);
-        }
+        OpenInUsualApp(SelectedFileFullPath() ?? string.Empty);   // helpers are in MainDashboardViewModel.Files.cs
     }
 
     // "Open file location": opens File Explorer with the selected file highlighted.
@@ -214,24 +189,17 @@ public partial class MainDashboardViewModel
         {
             return;
         }
-        try
+        if (File.Exists(path))
         {
-            if (File.Exists(path))
-            {
-                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
-                return;
-            }
-            string? folder = Path.GetDirectoryName(path);
-            while (folder is not null && !Directory.Exists(folder))
-            {
-                folder = Path.GetDirectoryName(folder);
-            }
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder ?? CurrentDirectory}\"") { UseShellExecute = true });
+            StartShell("explorer.exe", $"/select,\"{path}\"", "File Explorer");
+            return;
         }
-        catch (Exception ex)
+        string? folder = Path.GetDirectoryName(path);
+        while (folder is not null && !Directory.Exists(folder))
         {
-            ShowToast($"Could not open File Explorer: {ex.Message}", ToastKind.Error);
+            folder = Path.GetDirectoryName(folder);
         }
+        StartShell("explorer.exe", $"\"{folder ?? CurrentDirectory}\"", "File Explorer");
     }
 
     // Help > User guide: the copy shipped next to Ventrail.exe, or docs/ in the source folder.

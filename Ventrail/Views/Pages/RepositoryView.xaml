@@ -492,11 +492,22 @@
                                     <TextBlock Text="Expand"/>
                                 </StackPanel>
                             </Button>
+                            <!-- Back to the last saved version. Its label says what that means for this file:
+                                 Undo changes / Remove / Undo rename (red), or Restore file (a deleted file comes back). -->
                             <Button Style="{StaticResource DangerButton}" Command="{Binding DiscardSelectedFileCommand}"
-                                    ToolTip="Go back to the last saved version. The current copy goes to the Recycle Bin.">
+                                    ToolTip="{Binding SelectedFile.UndoTip}"
+                                    Visibility="{Binding SelectedFile.IsUndoDestructive, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7A7;" FontSize="12" Margin="0,0,6,0"/>
-                                    <TextBlock Text="Discard"/>
+                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding SelectedFile.UndoGlyph}" FontSize="12" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding SelectedFile.UndoLabel}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource AccentButton}" Command="{Binding DiscardSelectedFileCommand}"
+                                    ToolTip="{Binding SelectedFile.UndoTip}"
+                                    Visibility="{Binding SelectedFile.IsUndoDestructive, Converter={StaticResource InverseBoolToVis}, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding SelectedFile.UndoGlyph}" FontSize="12" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding SelectedFile.UndoLabel}"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>

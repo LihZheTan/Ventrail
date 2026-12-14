@@ -47,6 +47,22 @@ public partial class MainWindow : Window
         ThemeLabel.Text = ThemeManager.IsDark ? "Light mode" : "Dark mode";
     }
 
+    // When the dialog asks for a name, put the cursor in the box with the name selected, ready to
+    // type over. For "report.docx" only "report" is selected, so the file type stays unless changed.
+    private void DialogInputBox_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                DialogInputBox.Focus();
+                string text = DialogInputBox.Text;
+                int dot = text.LastIndexOf('.');
+                DialogInputBox.Select(0, dot > 0 ? dot : text.Length);
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
     // Choosing something in the repository drop-down closes it.
     private void ClosePopup_Click(object sender, RoutedEventArgs e)
     {

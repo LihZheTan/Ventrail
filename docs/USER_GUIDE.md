@@ -61,8 +61,17 @@ Windows**, which follows your Windows setting. Ventrail remembers your choice.
 4. At the bottom, write a short **Summary** (for example *"Finished chapter 3"*) and, if you like,
    a longer **Description**. Then click **Commit to main** (or press **Ctrl+Enter**).
 
-**Discard** (above the comparison) throws away your unsaved changes to a file and goes back to
-the last saved version. The current copy goes to the **Recycle Bin** first, so you can still get
+The button above the comparison takes a file back to the last saved version. Its name says what
+that means for the selected file:
+
+| The file is... | Button | What happens |
+|---|---|---|
+| Changed | **Undo changes** | Your unsaved edits are thrown away. |
+| Deleted | **Restore file** | The file comes back as it was in the last saved version. |
+| New (never saved) | **Remove** | The file is removed from the folder. |
+| Renamed | **Undo rename** | The file goes back to its old name. |
+
+Ventrail always asks first, and any current copy goes to the **Recycle Bin**, so you can still get
 it back.
 
 ## 4. The AI storage advisor

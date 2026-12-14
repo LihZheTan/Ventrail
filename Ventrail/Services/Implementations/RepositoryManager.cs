@@ -456,13 +456,13 @@ public class RepositoryManager : IRepositoryManager
 
         if (size > MaxDiffBytes)
         {
-            diff.Message = "This file is too large to compare line by line. You can still restore or discard the whole file.";
+            diff.Message = "This file is too large to compare line by line. You can still undo the changes to the whole file.";
             return diff;
         }
         if (saved?.IsBinary == true || (onDisk && LooksBinary(full)))
         {
             diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
-                           "compared line by line. You can still restore or discard the whole file.";
+                           "compared line by line. You can still undo the changes to the whole file.";
             return diff;
         }
 
@@ -593,6 +593,12 @@ public class RepositoryManager : IRepositoryManager
 
         return diff;
     }, filePath);
+    }
+
+    public bool HasSavedVersion(string relativePath)
+    {
+        string path = relativePath.Replace('\\', '/').Trim('/');
+        return path.Length > 0 && Use(repo => repo.Head.Tip?[path] != null);
     }
 
     // Every line of a new or deleted file, as added or removed lines.
