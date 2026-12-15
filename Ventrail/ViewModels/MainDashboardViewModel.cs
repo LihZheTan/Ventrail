@@ -29,6 +29,7 @@ public partial class MainDashboardViewModel : ObservableObject
     private readonly INetworkNodeCoordinator _network;     // peer-to-peer sharing
     private readonly ISpecializedFileHandler _fileHandler; // special file formats (not built yet)
     private readonly IRecentRepositoryStore _recent;       // recently opened folders
+    private readonly IAppSettingsStore _settingsStore;     // Settings page choices
 
     public MainDashboardViewModel(
         IRepositoryManager repositoryManager,
@@ -36,14 +37,17 @@ public partial class MainDashboardViewModel : ObservableObject
         INetworkNodeCoordinator networkCoordinator,
         ISpecializedFileHandler fileHandler,
         IRecentRepositoryStore recentStore,
-        bool isDemoMode = false)
+        bool isDemoMode = false,
+        IAppSettingsStore? settingsStore = null)
     {
         _repo = repositoryManager;
         _ai = storageEngine;
         _network = networkCoordinator;
         _fileHandler = fileHandler;
         _recent = recentStore;
+        _settingsStore = settingsStore ?? new Services.Mock.InMemoryAppSettingsStore();
         IsDemoMode = isDemoMode;
+        LoadSettings();
         AuthorName = Environment.UserName;
         LoadRecentRepositories();
         HookNetworkEvents();

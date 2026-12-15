@@ -29,6 +29,8 @@
   <ItemGroup>
     <Resource Include="Assets/Ventrail.ico" />
     <Resource Include="Assets/Ventrail.png" />
+    <!-- Guide character: one pose per tour card, plus the welcome card and the Settings page -->
+    <Resource Include="Assets/Mascot/*.png" />
   </ItemGroup>
 
   <!-- Trained heavy/light classifier (made by Ventrail.ModelTrainer), shipped next to the exe. -->

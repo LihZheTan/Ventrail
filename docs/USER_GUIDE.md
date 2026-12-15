@@ -23,9 +23,29 @@ You don't need to know anything about Git. Ventrail uses it underneath.
 Everything starts from the **sidebar** on the left:
 - **Repository** shows the folder you're working on and its branch. Click it to switch to a
   recent folder, add a new one, or get one from another computer.
-- **Home**, **Changes**, **History** and **Network** take you to each page. A blue badge shows how
-  many files changed, or how many computers were found.
-- At the bottom: **Light/Dark mode**, **Help** (this guide), **About** and **Exit**.
+- **Home**, **Changes**, **History**, **Files** and **Network** take you to each page. A blue badge
+  shows how many files changed, or how many computers were found.
+- At the bottom: **Settings**, **Light/Dark mode**, **Help** (this guide), **About** and **Exit**.
+
+### The welcome tour
+The first time Ventrail starts, it offers a one-minute tour: what Git is, and where Changes,
+History, Files and Network are. Click **Show me around** to take it, or **Skip for now**. During the
+tour, **Next** / **Back** (or the arrow keys) move between steps and **Skip tour** (or **Esc**) closes
+it. You can take it again any time from **Settings → Start the tour**.
+
+### Settings
+**Settings** (bottom of the sidebar, or **Ctrl+,**) lets you choose how Ventrail behaves. Every
+change is saved straight away, on this computer only.
+
+| Setting | What it does |
+|---|---|
+| **Theme** | Match Windows, Light or Dark |
+| **Show descriptions on hover** | The short notes that appear when the mouse rests on a button or file |
+| **Open my last repository at startup** | Skip the Home page and carry on where you left off |
+| **Ask before deleting** | On the Files page, explain a delete and wait for a yes. Ventrail still asks for items that were never saved or have unsaved changes |
+| **Notifications stay for** | How long messages stay in the corner: 3, 4 or 8 seconds |
+
+**Reset to defaults** puts every setting back; your repositories and versions are not touched.
 
 Each page has a header with its own buttons. For example, Changes has **Scan for changes** (look
 for changed files again) and **Show in Explorer**.
@@ -162,7 +182,8 @@ Before two computers can share, they **pair**. You only do this once for each co
 | Keys | Does |
 |---|---|
 | **Ctrl+N** / **Ctrl+O** | Create a new repository / add an existing one |
-| **Ctrl+1** / **Ctrl+2** / **Ctrl+3** | Changes / History / Peer-to-peer |
+| **Ctrl+1** / **Ctrl+2** / **Ctrl+3** / **Ctrl+4** | Changes / History / Peer-to-peer / Files |
+| **Ctrl+,** | Settings |
 | **F5** | Scan for changes |
 | **Ctrl+Enter** | Commit (in the Summary or Description box) |
 | **Ctrl+Shift+F** | Show the repository in File Explorer |

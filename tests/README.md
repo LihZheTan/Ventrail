@@ -18,6 +18,7 @@ development week that introduced the feature.
 | Pairing | 54 | Encryption (TLS) and pairing: certificates, trusted computers, the 6-digit code, decline/cancel on either side, forgotten or changed computers, a wire capture with nothing readable, the pairing dialogs |
 | History | 25 | History page: what each saved version changed in a file, line by line (new, edited, deleted, renamed, binary, notebook files), and picking versions and files in the real ViewModel |
 | Files | 89 | Files page: new folder, rename, move, delete (to the Recycle Bin), names Windows refuses, staying inside the repository and out of `.git`, files open elsewhere, and the context shown for each item; the Undo changes / Restore file / Remove button |
+| Tour | 52 | Welcome tour (offered on first start, Skip / Esc, Next / Back / Done, restarted from Settings) and the Settings page (saved straight away, Reset, reopen last repository, notification time, "Ask before deleting") |
 | Regression | 38 | Bugs found in the bug check: names with `[ ]`, names sent by peers, nested Git folders, quick ticks, read-only files |
 
 ## Run

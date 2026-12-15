@@ -28,7 +28,10 @@ public partial class MainDashboardViewModel
 
     private CancellationTokenSource? _toastTimer;
 
-    /// <summary>Shows a small notification in the corner that hides itself after a few seconds.</summary>
+    /// <summary>
+    /// Shows a small notification in the corner that hides itself after a few seconds.
+    /// The time is scaled by the "Notifications stay for" setting (4 seconds = as written).
+    /// </summary>
     public async void ShowToast(string message, ToastKind kind = ToastKind.Info, int seconds = 4)
     {
         _toastTimer?.Cancel();
@@ -38,9 +41,10 @@ public partial class MainDashboardViewModel
         ToastKind = kind;
         IsToastVisible = true;
 
+        double shown = seconds * NotificationSeconds / 4.0;
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(kind == ToastKind.Error ? seconds + 3 : seconds), timer.Token);
+            await Task.Delay(TimeSpan.FromSeconds(kind == ToastKind.Error ? shown + 3 : shown), timer.Token);
             IsToastVisible = false;
         }
         catch (TaskCanceledException)
@@ -168,11 +172,19 @@ public partial class MainDashboardViewModel
         CloseDialog(true);
     }
 
-    // Also bound to Esc, which closes the full-size comparison when no dialog is open.
+    // Also bound to Esc: ends the tour, or closes the full-size comparison when no dialog is open.
     [RelayCommand]
     private void CancelDialog()
     {
-        if (IsDialogOpen)
+        if (IsTourOpen)
+        {
+            EndTour();
+        }
+        else if (IsTourOfferOpen)
+        {
+            SkipTourOffer();
+        }
+        else if (IsDialogOpen)
         {
             CloseDialog(false);
         }

@@ -222,7 +222,10 @@ public partial class MainDashboardViewModel
                 ? $"Saved versions stay in History, but {(node.IsFolder ? $"{unsaved} file(s) with unsaved changes" : "its unsaved changes")} " +
                   "will only be in the Recycle Bin copy."
                 : "Its saved versions stay in History, so you can also bring it back from there.";
-        if (!await AskAsync($"Delete {(node.IsFolder ? "folder" : "file")}?",
+        // With "Ask before deleting" turned off in Settings, Ventrail still asks when the
+        // Recycle Bin copy would be the only copy, or when unsaved changes would be thrown away.
+        bool mustAsk = ConfirmBeforeDelete || !saved || unsaved > 0;
+        if (mustAsk && !await AskAsync($"Delete {(node.IsFolder ? "folder" : "file")}?",
                 $"{what} will go to the Recycle Bin.\n\n{safety}", "Delete", "Cancel", ""))
         {
             return;

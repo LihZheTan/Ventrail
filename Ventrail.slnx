@@ -15,6 +15,7 @@
     <Project Path="tests/Ventrail.Tests.Regression/Ventrail.Tests.Regression.csproj" />
     <Project Path="tests/Ventrail.Tests.History/Ventrail.Tests.History.csproj" />
     <Project Path="tests/Ventrail.Tests.Files/Ventrail.Tests.Files.csproj" />
+    <Project Path="tests/Ventrail.Tests.Tour/Ventrail.Tests.Tour.csproj" />
     <Project Path="tests/Ventrail.Tests.Benchmark.ClassifierSpeed/Ventrail.Tests.Benchmark.ClassifierSpeed.csproj" />
   </Folder>
 </Solution>

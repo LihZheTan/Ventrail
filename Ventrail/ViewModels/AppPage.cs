@@ -8,5 +8,6 @@ public enum AppPage
     History,
     Files,      // file management: new folder, rename, move, delete
     Network,
-    Summary     // Session Summary, shown from the Exit button
+    Summary,    // Session Summary, shown from the Exit button
+    Settings    // app behaviour and the welcome tour
 }

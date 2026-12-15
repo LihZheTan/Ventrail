@@ -45,8 +45,22 @@ public partial class App : Application
         IRecentRepositoryStore recentStore = demoMode
             ? new InMemoryRecentRepositoryStore()                                    // demo: never touches disk
             : new JsonRecentRepositoryStore();
+        IAppSettingsStore settingsStore = demoMode
+            ? new InMemoryAppSettingsStore()                                         // demo: tour offered every run
+            : new JsonAppSettingsStore();
 
-        var viewModel = new MainDashboardViewModel(repository, storageEngine, network, fileHandler, recentStore, demoMode);
+        var viewModel = new MainDashboardViewModel(repository, storageEngine, network, fileHandler, recentStore,
+                                                   demoMode, settingsStore);
+
+        // Settings > "Show descriptions on hover": when off, every tooltip is stopped before it opens.
+        EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.ToolTipOpeningEvent,
+            new System.Windows.Controls.ToolTipEventHandler((_, args) =>
+            {
+                if (!viewModel.ShowHoverTips)
+                {
+                    args.Handled = true;
+                }
+            }));
 
         // Menus and drop-downs open left-aligned under their header, even on PCs where Windows'
         // "handedness" setting would open them to the left.
@@ -75,5 +89,12 @@ public partial class App : Application
         {
             _ = viewModel.InitializeDashboardAsync(@"C:\Demo\Thesis");
         }
+        else if (viewModel.RepositoryToReopen is { } lastFolder)
+        {
+            _ = viewModel.InitializeDashboardAsync(lastFolder);   // Settings: open my last repository
+        }
+
+        // First start: "Hi! New to Ventrail?" with Show me around / Skip for now.
+        viewModel.OfferTourIfFirstRun();
     }
 }
