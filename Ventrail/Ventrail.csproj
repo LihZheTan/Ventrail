@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -31,6 +31,9 @@
     <Resource Include="Assets/Ventrail.png" />
     <!-- Guide character: one pose per tour card, plus the welcome card and the Settings page -->
     <Resource Include="Assets/Mascot/*.png" />
+    <!-- Inter (SIL Open Font License, see Assets/Fonts/Inter-LICENSE.txt), used for headings -->
+    <Resource Include="Assets/Fonts/*.ttf" />
+    <None Include="Assets/Fonts/Inter-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Trained heavy/light classifier (made by Ventrail.ModelTrainer), shipped next to the exe. -->

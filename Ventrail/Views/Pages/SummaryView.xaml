@@ -19,7 +19,7 @@
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="15" HorizontalAlignment="Center"
                                Foreground="{DynamicResource SubtleTextBrush}"/>
                 </Border>
-                <TextBlock Text="Session Summary" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="Session Summary" FontFamily="{StaticResource HeadingFont}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>
 
             <!-- Stat cards -->

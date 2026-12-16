@@ -11,7 +11,8 @@
     <!-- ===================== Fonts ===================== -->
     <!-- Windows 11's Segoe UI Variable (Windows 10 falls back to Segoe UI) and Cascadia Mono for code. -->
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="HeadingFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <!-- Headings: Inter, bundled in Assets/Fonts (Regular, Medium, SemiBold, Bold). -->
+    <FontFamily x:Key="HeadingFont">pack://application:,,,/Ventrail;component/Assets/Fonts/#Inter, Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
     <!-- Built-in Windows icon font (Windows 11 name first, Windows 10 fallback). -->
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
