@@ -1,11 +1,11 @@
 ; Inno Setup 6 script for Ventrail. Normally run by build\package.ps1, which passes:
-;   /DAppVersion=1.0.0  /DSourceDir=<published folder>
+;   /DAppVersion=0.9.0-beta  /DSourceDir=<published folder>
 ;
 ; Installs for the current user only (no admin prompt to install), into
 ; %LocalAppData%\Programs\Ventrail, with Start menu and optional desktop shortcuts.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "0.9.0-beta"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\Ventrail-" + AppVersion + "-win-x64"

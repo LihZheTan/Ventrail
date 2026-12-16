@@ -110,7 +110,7 @@ Check("sidebar 'Home' opens the Welcome page", vm.CurrentPage == AppPage.Welcome
 var about = vm.ShowAboutCommand.ExecuteAsync(null);
 await WaitFor(() => vm.IsDialogOpen);
 Check("sidebar 'About' shows an info dialog (no cancel button)", vm.DialogTitle == "About Ventrail" && vm.DialogCancelText == ""
-      && vm.DialogMessage.Contains("Version 1.0"), vm.DialogMessage.Split('\n')[0]);
+      && vm.DialogMessage.Contains("Version 0.9.0 beta"), vm.DialogMessage.Split('\n')[0]);
 vm.ConfirmDialogCommand.Execute(null);
 await about;
 

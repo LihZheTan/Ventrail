@@ -54,7 +54,8 @@ Kademlia DHT.
 
 ## Try it
 
-**Users:** download `Ventrail-1.0.0-win-x64.zip`, unzip it and run `Ventrail.exe`. .NET does not
+**Users:** download and run `Ventrail-0.9.0-beta-Setup.exe`, or for the portable version unzip
+`Ventrail-0.9.0-beta-win-x64.zip` anywhere and run `Ventrail.exe`. .NET does not
 need to be installed. See the **[user guide](docs/USER_GUIDE.md)**.
 
 **Developers** (Windows, the .NET 8 SDK or newer, and an up-to-date Visual Studio 2022, which
@@ -85,7 +86,7 @@ powershell -ExecutionPolicy Bypass -File build\package.ps1
 ```
 
 This runs the tests, publishes a self-contained build and zips it into `artifacts\`. If
-[Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, it also builds `Ventrail-1.0.0-Setup.exe`
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, it also builds `Ventrail-0.9.0-beta-Setup.exe`
 from [installer/Ventrail.iss](installer/Ventrail.iss).
 
 ## Repository layout

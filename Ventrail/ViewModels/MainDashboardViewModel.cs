@@ -57,14 +57,32 @@ public partial class MainDashboardViewModel : ObservableObject
 
     public bool IsDemoMode { get; }
 
-    // "Version 1.0.0" on the Welcome page (from <Version> in Ventrail.csproj).
+    // "Version 0.9.0 beta" on the Welcome page and in About (from <Version> in Ventrail.csproj).
     public string AppVersion
     {
         get
         {
-            var v = typeof(MainDashboardViewModel).Assembly.GetName().Version;
-            string text = v is null ? "Version 1.0" : $"Version {v.Major}.{v.Minor}.{v.Build}";
+            string text = $"Version {VersionNumber}";
             return IsDemoMode ? text + " · demo data" : text;
+        }
+    }
+
+    // "0.9.0 beta" from <Version>0.9.0-beta</Version>. The build adds "+<commit id>" after the
+    // version, which isn't for people, so it is cut off.
+    public static string VersionNumber
+    {
+        get
+        {
+            var assembly = typeof(MainDashboardViewModel).Assembly;
+            string? info = System.Reflection.CustomAttributeExtensions
+                .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion;
+            if (string.IsNullOrEmpty(info))
+            {
+                var v = assembly.GetName().Version;
+                return v is null ? "0.9" : $"{v.Major}.{v.Minor}.{v.Build}";
+            }
+            int plus = info.IndexOf('+');
+            return (plus >= 0 ? info[..plus] : info).Replace('-', ' ');
         }
     }
 
