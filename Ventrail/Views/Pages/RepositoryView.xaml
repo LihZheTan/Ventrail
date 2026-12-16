@@ -71,11 +71,59 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <TextBlock Style="{StaticResource SubtleText}" Margin="0,4,0,0">
-                    <Run Text="{Binding RepoName, Mode=OneWay}" FontWeight="SemiBold"/> ·
-                    <Run Text="&#xE8AB;" FontFamily="{StaticResource IconFont}"/> <Run Text="{Binding BranchName, Mode=OneWay}"/> ·
-                    <Run Text="{Binding LastScanText, Mode=OneWay}"/>
-                </TextBlock>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Style="{StaticResource SubtleText}">
+                        <Run Text="{Binding RepoName, Mode=OneWay}" FontWeight="SemiBold"/> ·
+                        <Run Text="&#xE8AB;" FontFamily="{StaticResource IconFont}"/> <Run Text="{Binding BranchName, Mode=OneWay}"/> ·
+                    </TextBlock>
+                    <!-- Live indicator: green dot while Ventrail watches the folder, pulsing while it checks -->
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0" Background="Transparent"
+                                ToolTip="{Binding LiveTip}" AutomationProperties.Name="{Binding LiveText}">
+                        <Grid Width="8" Height="8" Margin="0,1,6,0" VerticalAlignment="Center"
+                              Visibility="{Binding IsLive, Converter={StaticResource BoolToVis}}">
+                            <!-- Halo: grows and fades while checking -->
+                            <Ellipse Fill="{DynamicResource AccentBrush}" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform/>
+                                </Ellipse.RenderTransform>
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLiveChecking}" Value="True">
+                                                <DataTrigger.EnterActions>
+                                                    <BeginStoryboard x:Name="LivePulse">
+                                                        <Storyboard RepeatBehavior="Forever">
+                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.7" To="0" Duration="0:0:0.8"/>
+                                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             From="1" To="2.6" Duration="0:0:0.8"/>
+                                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             From="1" To="2.6" Duration="0:0:0.8"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </DataTrigger.EnterActions>
+                                                <DataTrigger.ExitActions>
+                                                    <StopStoryboard BeginStoryboardName="LivePulse"/>
+                                                </DataTrigger.ExitActions>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <Ellipse>
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource AddedBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLiveChecking}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource AccentBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                        </Grid>
+                        <TextBlock Style="{StaticResource SubtleText}" Text="{Binding LiveText}"/>
+                    </StackPanel>                </StackPanel>
             </StackPanel>
         </DockPanel>
     </Border>

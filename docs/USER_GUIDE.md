@@ -10,7 +10,7 @@ You don't need to know anything about Git. Ventrail uses it underneath.
 
 ## 1. Start
 
-1. Unzip `Ventrail-1.0.0-win-x64.zip` anywhere (for example into *Documents*), or run the installer.
+1. Unzip `Ventrail-0.9.0-beta-win-x64.zip` anywhere (for example into *Documents*), or run the installer.
 2. Double-click **Ventrail.exe**.
    - Windows may show *"Windows protected your PC"* the first time, because the app isn't from the
      Microsoft Store. Click **More info → Run anyway**.
@@ -64,6 +64,12 @@ change is saved straight away, on this computer only.
 
 Each page has a header with its own buttons. For example, Changes has **Scan for changes** (look
 for changed files again) and **Show in Explorer**.
+
+The Changes list **updates by itself**: when you save, add or delete a file in the folder (in Word,
+File Explorer or any other program), it appears within about a second. Under the page title, a
+**green dot** with *Watching for changes* means this is on; the dot turns **blue** with *Checking for
+changes...* while Ventrail looks at what changed. **Scan for changes** (F5) is still there if you
+want to check yourself.
 
 ### Light or dark
 Click **Light mode** / **Dark mode** at the bottom of the sidebar. Right-click it for **Match

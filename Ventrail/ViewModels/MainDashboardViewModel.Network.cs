@@ -181,6 +181,7 @@ public partial class MainDashboardViewModel
         _historyFilterHashes.Clear();
         RefreshPeerList();
         UpdateContext();
+        StartWatching();   // live Changes list for the new folder
     }
 
     // The DHT key for the open repository (a hash of its first version), or null before the first save.

@@ -280,7 +280,11 @@ public partial class MainDashboardViewModel
     // Hidden while a question is on screen (it would sit on top of the dimmed window), back afterwards.
     public bool IsTipVisible => CurrentTip is not null && !IsDialogOpen;
 
-    partial void OnIsDialogOpenChanged(bool value) => OnPropertyChanged(nameof(IsTipVisible));
+    partial void OnIsDialogOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsTipVisible));
+        RunPendingCheck();   // a live check waits while a question is open
+    }
 
     /// <summary>Every tip Ventrail can give (for the tests and the user guide).</summary>
     public static IReadOnlyCollection<GuideTip> AllTips => Tips.Values;

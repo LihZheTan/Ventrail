@@ -48,6 +48,7 @@ public partial class MainWindow : Window
             UpdateThemeButton();
         };
         SizeChanged += (_, _) => PlaceTour(animate: false);
+        Activated += (_, _) => ViewModel?.OnWindowActivated();   // back from another program: check the folder
         PreviewKeyDown += Tour_PreviewKeyDown;
     }
 

@@ -635,11 +635,16 @@ public partial class MainDashboardViewModel : ObservableObject
 
     // ---------- helpers ----------
 
-    private async Task ReloadAsync()
+    // scanned: a scan the live check has just made (saves scanning the folder twice).
+    private async Task ReloadAsync(List<FileAsset>? scanned = null)
     {
         string root = CurrentDirectory;
-        var (files, history, branch) = await Background(() =>
-            (_repo.ScanWorkingDirectory(), _repo.GetCommitHistory(), _repo.GetCurrentBranchName()));
+        var (files, history, branch, fingerprint) = await Background(() =>
+        {
+            var found = scanned ?? _repo.ScanWorkingDirectory();
+            return (found, _repo.GetCommitHistory(), _repo.GetCurrentBranchName(), Fingerprint(root, found));
+        });
+        _liveFingerprint = fingerprint;   // what the list now shows (see MainDashboardViewModel.Live.cs)
 
         // Remember what was selected so a reload (e.g. after ticking a box) doesn't clear the inspector.
         string? selectedPath = SelectedFile?.FilePath;
