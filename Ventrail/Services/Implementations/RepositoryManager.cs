@@ -429,7 +429,38 @@ public class RepositoryManager : IRepositoryManager
     // Bigger files are not compared line by line (too slow, and too long to read anyway).
     private const long MaxDiffBytes = 2 * 1024 * 1024;
     private const int MaxDiffLines = 3000;
-    private const long MaxNotebookBytes = 25 * 1024 * 1024;
+    private const long MaxNotebookBytes = 25 * 1024 * 1024;   // also the limit for Word documents
+    private const long MaxPictureBytes = 15 * 1024 * 1024;
+
+    // Picture types WPF can show (WebP when Windows has its codec).
+    private static readonly string[] PictureExtensions = { ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".webp" };
+
+    public static bool IsPicture(string filePath) =>
+        PictureExtensions.Contains(Path.GetExtension(filePath).ToLowerInvariant());
+
+    private static byte[] ReadBlob(Blob blob)
+    {
+        using var stream = blob.GetContentStream();
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    // Null if the file can't be read right now (for example another program has it locked).
+    private static byte[]? TryReadAllBytes(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var copy = new MemoryStream();
+            fs.CopyTo(copy);
+            return copy.ToArray();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public FileDiff GetFileDiff(string filePath)
     {
@@ -452,6 +483,37 @@ public class RepositoryManager : IRepositoryManager
                 return notebook;
             }
             // Not a readable notebook (for example half-written): compare it as plain text below.
+        }
+
+        // Pictures: the saved copy and the new one, side by side.
+        if (IsPicture(filePath) && (saved != null || onDisk))
+        {
+            if (size > MaxPictureBytes)
+            {
+                diff.Message = "This picture is too large to preview. You can still undo the changes to the whole file.";
+                return diff;
+            }
+            diff.OldImage = saved is null ? null : ReadBlob(saved);
+            diff.NewImage = onDisk ? TryReadAllBytes(full) : null;
+            if (diff.IsPicture)
+            {
+                diff.Message = "The saved picture and the new one, side by side.";
+                return diff;
+            }
+        }
+
+        // Word documents: their text, paragraph by paragraph.
+        if (WordDocumentDiff.IsWordDocument(filePath) && size <= MaxNotebookBytes && (saved != null || onDisk))
+        {
+            byte[]? now = onDisk ? TryReadAllBytes(full) : null;
+            if (!onDisk || now != null)
+            {
+                FileDiff? word = WordDocumentDiff.Build(filePath, saved is null ? null : ReadBlob(saved), now, MaxDiffLines);
+                if (word != null)
+                {
+                    return word;
+                }
+            }
         }
 
         if (size > MaxDiffBytes)
@@ -546,6 +608,33 @@ public class RepositoryManager : IRepositoryManager
             }
         }
 
+        if (IsPicture(filePath))
+        {
+            if (size > MaxPictureBytes)
+            {
+                diff.Message = "This picture is too large to preview. You can still restore the whole file.";
+                return diff;
+            }
+            diff.OldImage = before is null ? null : ReadBlob(before);
+            diff.NewImage = after is null ? null : ReadBlob(after);
+            diff.Message = "The picture before and after this version, side by side.";
+            return diff;
+        }
+
+        if (WordDocumentDiff.IsWordDocument(filePath) && size <= MaxNotebookBytes)
+        {
+            FileDiff? word = WordDocumentDiff.Build(filePath, before is null ? null : ReadBlob(before),
+                                                    after is null ? null : ReadBlob(after), MaxDiffLines);
+            if (word != null)
+            {
+                if (oldPath != filePath)
+                {
+                    word.Note = $"Renamed from {oldPath} · {word.Note}";
+                }
+                return word;
+            }
+        }
+
         if (size > MaxDiffBytes)
         {
             diff.Message = "This file is too large to compare line by line. You can still restore the whole file.";
@@ -593,6 +682,15 @@ public class RepositoryManager : IRepositoryManager
 
         return diff;
     }, filePath);
+    }
+
+    public bool IgnorePatterns(IEnumerable<string> patterns)
+    {
+        if (!IsRepositoryOpen)
+        {
+            throw new VentrailException("Open a folder first.");
+        }
+        return JunkFileDetector.WriteGitignore(RepoPath, patterns);
     }
 
     public bool HasSavedVersion(string relativePath)

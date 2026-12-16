@@ -11,7 +11,7 @@
         xmlns:views="clr-namespace:Ventrail.Views"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainDashboardViewModel}"
-        Title="Ventrail" Height="760" Width="1240" MinWidth="760" MinHeight="540"
+        Title="{Binding WindowTitle, FallbackValue=Ventrail}" Height="760" Width="1240" MinWidth="760" MinHeight="540"
         Icon="/Assets/Ventrail.ico"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBrush}"
@@ -143,7 +143,9 @@
                                  ToolTip="Changed files and saving a new version (Ctrl+1)"
                                  IsChecked="{Binding CurrentPage, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:AppPage.Staging}}">
                         <DockPanel>
-                            <Border DockPanel.Dock="Right" Style="{StaticResource NavBadge}"
+                            <!-- Red: files waiting to be saved (seen from every page) -->
+                            <Border DockPanel.Dock="Right" Style="{StaticResource NavAlertBadge}"
+                                    ToolTip="{Binding UnsavedBadgeTip}"
                                     Visibility="{Binding HasChanges, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding Changes.Count}" HorizontalAlignment="Center"/>
                             </Border>
@@ -323,9 +325,19 @@
     <!-- Confirm dialog: firewall permission, restore, exit, about (Esc = cancel) -->
     <Grid Background="{DynamicResource BackdropBrush}"
           Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}">
-        <Border Style="{StaticResource Card}" Background="{DynamicResource WindowBrush}"
-                MaxWidth="480" Margin="24" Padding="24,20"
+        <Border Background="{DynamicResource WindowBrush}" Margin="24" Padding="24,20"
                 HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                    <Setter Property="MaxWidth" Value="480"/>
+                    <Style.Triggers>
+                        <!-- Room for a third button ("Restore without saving") -->
+                        <DataTrigger Binding="{Binding HasDialogAlt}" Value="True">
+                            <Setter Property="MaxWidth" Value="600"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Border.Effect>
                 <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.3" Color="Black"/>
             </Border.Effect>
@@ -385,6 +397,10 @@
                             </Style>
                         </Button.Style>
                     </Button>
+                    <!-- Optional second choice, e.g. "Restore without saving" -->
+                    <Button Content="{Binding DialogAltText}" Command="{Binding ChooseDialogAlternativeCommand}"
+                            Style="{StaticResource OutlineButton}" MinWidth="92" Margin="0,0,10,0"
+                            Visibility="{Binding HasDialogAlt, Converter={StaticResource BoolToVis}}"/>
                     <Button Content="{Binding DialogConfirmText}" Command="{Binding ConfirmDialogCommand}"
                             Style="{StaticResource AccentButton}" MinWidth="92"/>
                 </StackPanel>
@@ -485,6 +501,46 @@
                 </StackPanel>
             </Border>
         </Grid>
+    </Grid>
+
+    <!-- A one-time tip from the guide (first save, first visit to History ...). Not in the way: it
+         sits above the notification corner and goes away with "Got it" or when the page changes. -->
+    <Grid HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,100" Width="400"
+          Visibility="{Binding IsTipVisible, Converter={StaticResource BoolToVis}}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Image Source="{Binding CurrentTip.PoseImage, FallbackValue={x:Null}}" Height="128" VerticalAlignment="Bottom"
+               Margin="0,0,-14,0" RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False">
+            <Image.OpacityMask>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="Black" Offset="0"/>
+                    <GradientStop Color="Black" Offset="0.8"/>
+                    <GradientStop Color="Transparent" Offset="1"/>
+                </LinearGradientBrush>
+            </Image.OpacityMask>
+        </Image>
+        <Border Grid.Column="1" CornerRadius="14" Background="#FF151A2E" BorderBrush="#33FFFFFF" BorderThickness="1"
+                Padding="16,13,14,12" VerticalAlignment="Bottom">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="22" ShadowDepth="5" Opacity="0.4" Color="Black"/>
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="{Binding CurrentTip.Title}" Foreground="White" FontWeight="Bold" FontSize="14"
+                           FontFamily="{StaticResource HeadingFont}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding CurrentTip.Text}" Foreground="#FFC9CEDC" FontSize="12.5" LineHeight="18"
+                           TextWrapping="Wrap" Margin="0,4,0,10"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="{Binding CurrentTip.ActionText}" Command="{Binding DoTipActionCommand}" Margin="0,0,6,0"
+                            Background="Transparent" BorderBrush="#55FFFFFF" Foreground="#FFC9CEDC" Padding="12,5"
+                            Visibility="{Binding CurrentTip.HasAction, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"/>
+                    <Button Content="Got it" Command="{Binding DismissTipCommand}" Padding="14,5"
+                            Background="White" BorderBrush="White" Foreground="#FF151A2E"
+                            ToolTip="Each tip shows once. Turn tips off in Settings."/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </Grid>
 
     <!-- Toast notification (bottom-right, hides itself) -->

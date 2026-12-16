@@ -42,6 +42,7 @@ public partial class MainDashboardViewModel
     {
         if (value == AppPage.Network && Firewall is null && !IsCheckingFirewall)
             _ = CheckFirewallAsync();
+        OnPageShownForTips(value);   // the guide's first-visit tips (MainDashboardViewModel.Context.cs)
     }
 
     [RelayCommand]
@@ -166,6 +167,7 @@ public partial class MainDashboardViewModel
 
         OnPropertyChanged(nameof(HasPeers));
         OnPropertyChanged(nameof(PeersSummary));
+        OnPropertyChanged(nameof(NextStep));   // "Get latest" on Home when a paired computer is ahead
     }
 
     // Off: the list empties. On: it shows the peers still in the routing table.
@@ -175,7 +177,10 @@ public partial class MainDashboardViewModel
     partial void OnCurrentDirectoryChanged(string value)
     {
         _providerIds.Clear();
+        HistoryFilterPath = string.Empty;   // a file filter belongs to the folder it was made in
+        _historyFilterHashes.Clear();
         RefreshPeerList();
+        UpdateContext();
     }
 
     // The DHT key for the open repository (a hash of its first version), or null before the first save.

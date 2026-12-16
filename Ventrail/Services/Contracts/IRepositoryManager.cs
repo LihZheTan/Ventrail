@@ -49,6 +49,10 @@ public interface IRepositoryManager
     // against the version before it). Shown on the History page.
     FileDiff GetFileDiffInCommit(string filePath, string commitHash);
 
+    // Stop showing files that match these patterns (adds them to the folder's .gitignore).
+    // The files themselves are not touched. Returns true if .gitignore changed.
+    bool IgnorePatterns(IEnumerable<string> patterns);
+
     // True if the file or folder is part of the latest saved version (so History can bring it back).
     bool HasSavedVersion(string relativePath);
 

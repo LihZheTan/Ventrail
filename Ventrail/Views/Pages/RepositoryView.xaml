@@ -112,6 +112,24 @@
                     </DockPanel>
                 </Border>
 
+                <!-- Temporary files (Word lock files, Thumbs.db ...): offer to stop listing them -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource GlowCard}" Margin="10,10,10,2" Padding="12,10"
+                        Visibility="{Binding HasJunkFiles, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="13" VerticalAlignment="Top" Margin="0,2,10,0"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBlock Text="{Binding JunkSummary}" TextWrapping="Wrap" FontSize="12.5"/>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Content="Not now" Style="{StaticResource GhostButton}" Command="{Binding DismissJunkCommand}" Margin="0,0,6,0"
+                                    ToolTip="Leave them in the list for now"/>
+                            <Button Content="Ignore them" Style="{StaticResource AccentButton}" Command="{Binding IgnoreJunkCommand}"
+                                    ToolTip="Stop listing these (and files like them) from now on. The files themselves are not deleted."/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Commit area (bottom) -->
                 <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12">
                     <StackPanel>
@@ -224,6 +242,23 @@
                                Visibility="{Binding HasChanges, Converter={StaticResource InverseBoolToVis}}"/>
 
                     <ListBox ItemsSource="{Binding Changes}" SelectedItem="{Binding SelectedFile}">
+                        <!-- Right-click a file: only what makes sense for it (the click selects it first) -->
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Open" Command="{Binding OpenSelectedFileCommand}"/>
+                                <MenuItem Header="Show in File Explorer" Command="{Binding OpenSelectedFileLocationCommand}"/>
+                                <MenuItem Header="Compare full size" Command="{Binding ViewChangesCommand}"/>
+                                <MenuItem Header="{Binding SelectedFileTickText}" Command="{Binding ToggleSelectedStageCommand}"/>
+                                <Separator/>
+                                <MenuItem Header="See this file's history" Command="{Binding ShowFileHistoryCommand}"
+                                          CommandParameter="{Binding SelectedFile.FilePath}"/>
+                                <MenuItem Header="Ignore files like this" Command="{Binding IgnoreSelectedJunkCommand}"
+                                          Visibility="{Binding SelectedFileIsJunk, Converter={StaticResource BoolToVis}}"/>
+                                <Separator/>
+                                <MenuItem Header="{Binding SelectedFile.UndoLabel}" Command="{Binding DiscardSelectedFileCommand}"
+                                          ToolTip="{Binding SelectedFile.UndoTip}"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource CompactListItem}"/>
                         </ListBox.ItemContainerStyle>
@@ -269,8 +304,21 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding HasHistory, Converter={StaticResource InverseBoolToVis}}"/>
 
+                <DockPanel>
+                <!-- "See this file's history" from a right-click: only the versions that changed it -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource AccentTintBrush}" Padding="12,8,8,8"
+                        Visibility="{Binding HasHistoryFilter, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Show all" Style="{StaticResource GhostButton}"
+                                Command="{Binding ClearHistoryFilterCommand}" ToolTip="Show every version again"/>
+                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding HistoryFilterPath}">
+                            <Run Text="&#xE71C;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}"/>
+                            Versions that changed <Run Text="{Binding HistoryFilterName, Mode=OneWay}" FontWeight="SemiBold"/>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
                 <!-- Each version on the timeline: a line joins the versions, newest at the top. -->
-                <ListBox ItemsSource="{Binding History}" SelectedItem="{Binding SelectedCommit}"
+                <ListBox ItemsSource="{Binding HistoryView}" SelectedItem="{Binding SelectedCommit}"
                          ItemContainerStyle="{StaticResource TimelineItem}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -347,6 +395,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                </DockPanel>
             </Grid>
             </Grid>
         </DockPanel>
@@ -608,6 +657,16 @@
                         <ListBox ItemsSource="{Binding CommitFiles}" SelectedItem="{Binding SelectedCommitFile}"
                                  ItemContainerStyle="{StaticResource CompactListItem}"
                                  ToolTip="Pick a file to see, line by line, what this version changed in it">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open the current copy" Command="{Binding OpenCommitFileCommand}"/>
+                                    <MenuItem Header="Show in File Explorer" Command="{Binding ShowCommitFileInExplorerCommand}"/>
+                                    <Separator/>
+                                    <MenuItem Header="Restore this copy..." Command="{Binding RestoreSelectedFileCommand}"/>
+                                    <MenuItem Header="See this file's history" Command="{Binding ShowFileHistoryCommand}"
+                                              CommandParameter="{Binding SelectedCommitFile.FilePath}"/>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>

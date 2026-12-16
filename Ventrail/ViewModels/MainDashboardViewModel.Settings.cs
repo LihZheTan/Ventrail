@@ -29,6 +29,9 @@ public partial class MainDashboardViewModel
     /// <summary>How long notifications stay, in seconds (Settings offers 3, 4 and 8).</summary>
     [ObservableProperty] private int _notificationSeconds = 4;
 
+    /// <summary>The guide gives a one-time tip the first time something happens.</summary>
+    [ObservableProperty] private bool _showGuideTips = true;
+
     /// <summary>The most recent repository, if Ventrail should open it at startup (else null).</summary>
     public string? RepositoryToReopen =>
         ReopenLastRepository && RecentRepositories.Count > 0 ? RecentRepositories[0] : null;
@@ -42,6 +45,9 @@ public partial class MainDashboardViewModel
         ConfirmBeforeDelete = s.ConfirmBeforeDelete;
         ShowHoverTips = s.ShowHoverTips;
         NotificationSeconds = s.NotificationSeconds;
+        ShowGuideTips = s.ShowGuideTips;
+        _seenTips.Clear();
+        _seenTips.UnionWith(s.SeenTips ?? new List<string>());
         _loadingSettings = false;
     }
 
@@ -57,7 +63,9 @@ public partial class MainDashboardViewModel
             ReopenLastRepository = ReopenLastRepository,
             ConfirmBeforeDelete = ConfirmBeforeDelete,
             ShowHoverTips = ShowHoverTips,
-            NotificationSeconds = NotificationSeconds
+            NotificationSeconds = NotificationSeconds,
+            ShowGuideTips = ShowGuideTips,
+            SeenTips = new List<string>(_seenTips)
         });
     }
 
@@ -65,6 +73,14 @@ public partial class MainDashboardViewModel
     partial void OnConfirmBeforeDeleteChanged(bool value) => SaveSettings();
     partial void OnShowHoverTipsChanged(bool value) => SaveSettings();
     partial void OnNotificationSecondsChanged(int value) => SaveSettings();
+    partial void OnShowGuideTipsChanged(bool value)
+    {
+        if (!value)
+        {
+            CurrentTip = null;
+        }
+        SaveSettings();
+    }
 
     [RelayCommand]
     private void NavigateToSettings()
@@ -88,6 +104,7 @@ public partial class MainDashboardViewModel
         ConfirmBeforeDelete = defaults.ConfirmBeforeDelete;
         ShowHoverTips = defaults.ShowHoverTips;
         NotificationSeconds = defaults.NotificationSeconds;
+        ShowGuideTips = defaults.ShowGuideTips;   // tips already seen stay seen
         _loadingSettings = false;
         SaveSettings();
         ShowToast("Settings are back to their defaults.", ToastKind.Success);
@@ -151,6 +168,7 @@ public partial class MainDashboardViewModel
     {
         IsTourOfferOpen = false;
         IsDialogOpen = false;
+        CurrentTip = null;
         TourIndex = 0;
         IsTourOpen = true;
         MarkTourSeen();

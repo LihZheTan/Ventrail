@@ -188,6 +188,21 @@
                                            Text="When the mouse rests on a button or a file, a short note explains what it does. Turn off once you know your way around."/>
                             </StackPanel>
                         </DockPanel>
+
+                        <Border Style="{StaticResource RowLine}"/>
+
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding ShowGuideTips}"
+                                      AutomationProperties.Name="Tips from the guide" Margin="16,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Tips from the guide" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="The first time you save, restore, or open a page, the guide pops up with a short tip. Each tip shows once."/>
+                                <Button Content="Show the tips again" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                                        Margin="-8,4,0,0" Command="{Binding ResetTipsCommand}"
+                                        ToolTip="Tips you've already seen will appear again, each the first time it fits"/>
+                            </StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
 

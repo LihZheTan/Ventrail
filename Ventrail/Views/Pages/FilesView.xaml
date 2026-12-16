@@ -131,6 +131,9 @@
                             <MenuItem Header="Open" Command="{Binding OpenNodeCommand}" InputGestureText="Enter"/>
                             <MenuItem Header="Show in File Explorer" Command="{Binding ShowNodeInExplorerCommand}"/>
                             <MenuItem Header="See what changed" Command="{Binding ShowNodeChangesCommand}"/>
+                            <MenuItem Header="See its history" Command="{Binding ShowFileHistoryCommand}"
+                                      CommandParameter="{Binding SelectedNode.RelativePath}"
+                                      ToolTip="The saved versions that changed this file (or anything in this folder)"/>
                             <Separator/>
                             <MenuItem Header="New folder..." Command="{Binding NewFolderCommand}"/>
                             <MenuItem Header="Rename..." Command="{Binding RenameNodeCommand}" InputGestureText="F2"/>

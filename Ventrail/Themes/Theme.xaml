@@ -22,6 +22,7 @@
     <conv:EnumToVisibilityConverter x:Key="EnumToVis"/>
     <conv:EnumToBoolConverter x:Key="EnumToBool"/>
     <conv:WidthBelowConverter x:Key="WidthBelow"/>
+    <conv:ImageBytesConverter x:Key="ImageBytes"/>
 
     <!-- ===================== Text ===================== -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
@@ -337,6 +338,12 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource OnAccentBrush}"/>
         <Setter Property="TextElement.FontSize" Value="11"/>
         <Setter Property="TextElement.FontWeight" Value="Bold"/>
+    </Style>
+
+    <!-- Red count bubble: something is waiting for the user (unsaved changes). -->
+    <Style x:Key="NavAlertBadge" TargetType="Border" BasedOn="{StaticResource NavBadge}">
+        <Setter Property="Background" Value="{DynamicResource DeletedBrush}"/>
+        <Setter Property="TextElement.Foreground" Value="White"/>
     </Style>
 
     <!-- ===================== Menus (context menus; the app has no menu bar) ===================== -->
@@ -657,11 +664,46 @@
         <Grid>
             <!-- Binary / too large / no changes -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="20"
-                        Visibility="{Binding CanShowLines, Converter={StaticResource InverseBoolToVis}}">
+                        Visibility="{Binding ShowsMessageOnly, Converter={StaticResource BoolToVis}}">
                 <TextBlock Style="{StaticResource Icon}" Text="&#xE7C3;" FontSize="30" HorizontalAlignment="Center"
                            Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,0,12"/>
                 <TextBlock Text="{Binding Message}" Style="{StaticResource SubtleText}" TextAlignment="Center"/>
             </StackPanel>
+
+            <!-- Pictures: before and after, side by side (one side says "new" or "deleted") -->
+            <Grid Margin="14,10" Visibility="{Binding IsPicture, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="BEFORE" Style="{StaticResource PaneTitle}" Margin="0,0,0,6" Foreground="{DynamicResource DeletedBrush}"/>
+                <TextBlock Grid.Column="2" Text="AFTER" Style="{StaticResource PaneTitle}" Margin="0,0,0,6" Foreground="{DynamicResource AddedBrush}"/>
+                <Border Grid.Row="1" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource DeletedTintBrush}"
+                        Background="{DynamicResource PanelBrush}" Padding="8" MinHeight="120">
+                    <Grid>
+                        <Image Source="{Binding OldImage, Converter={StaticResource ImageBytes}}" Stretch="Uniform"
+                               StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="No picture yet: this is a new file." Style="{StaticResource SubtleText}" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Visibility="{Binding HasOldImage, Converter={StaticResource InverseBoolToVis}}"/>
+                    </Grid>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="2" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource AddedTintBrush}"
+                        Background="{DynamicResource PanelBrush}" Padding="8" MinHeight="120">
+                    <Grid>
+                        <Image Source="{Binding NewImage, Converter={StaticResource ImageBytes}}" Stretch="Uniform"
+                               StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="The picture was deleted." Style="{StaticResource SubtleText}" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Visibility="{Binding HasNewImage, Converter={StaticResource InverseBoolToVis}}"/>
+                    </Grid>
+                </Border>
+            </Grid>
 
             <!-- Virtualised so long files stay fast -->
             <ItemsControl ItemsSource="{Binding Lines}" Margin="0,2"

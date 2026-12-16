@@ -23,8 +23,15 @@ You don't need to know anything about Git. Ventrail uses it underneath.
 Everything starts from the **sidebar** on the left:
 - **Repository** shows the folder you're working on and its branch. Click it to switch to a
   recent folder, add a new one, or get one from another computer.
-- **Home**, **Changes**, **History**, **Files** and **Network** take you to each page. A blue badge
-  shows how many files changed, or how many computers were found.
+- **Home**, **Changes**, **History**, **Files** and **Network** take you to each page. The red
+  number next to **Changes** is how many files you haven't saved yet (the window title shows it
+  too); the badge next to **Network** shows how many computers were found.
+- The **What next?** card on the Home page suggests the next step for the folder you have open:
+  save your changes, save your first version, get a newer version from a paired computer, add
+  files, or nothing at all when everything is saved.
+- **Right-click** a file (on Changes, in a version on History, or on Files) for the things you can
+  do with that file: open it, show it in File Explorer, tick or untick it, undo it, or see its
+  history.
 - At the bottom: **Settings**, **Light/Dark mode**, **Help** (this guide), **About** and **Exit**.
 
 ### The welcome tour
@@ -32,6 +39,13 @@ The first time Ventrail starts, it offers a one-minute tour: what Git is, and wh
 History, Files and Network are. Click **Show me around** to take it, or **Skip for now**. During the
 tour, **Next** / **Back** (or the arrow keys) move between steps and **Skip tour** (or **Esc**) closes
 it. You can take it again any time from **Settings → Start the tour**.
+
+### Tips from the guide
+After the tour, the guide pops up now and then with a short tip, the first time something
+happens: your first saved version, your first restore, your first visit to History, Files or
+Network, or the first time temporary files show up. Each tip shows only once. **Got it** closes it.
+Turn tips off in **Settings → Tips from the guide**, or click **Show the tips again** to see them
+all once more.
 
 ### Settings
 **Settings** (bottom of the sidebar, or **Ctrl+,**) lets you choose how Ventrail behaves. Every
@@ -41,6 +55,7 @@ change is saved straight away, on this computer only.
 |---|---|
 | **Theme** | Match Windows, Light or Dark |
 | **Show descriptions on hover** | The short notes that appear when the mouse rests on a button or file |
+| **Tips from the guide** | One-time tips the first time you save, restore, or open a page |
 | **Open my last repository at startup** | Skip the Home page and carry on where you left off |
 | **Ask before deleting** | On the Files page, explain a delete and wait for a yes. Ventrail still asks for items that were never saved or have unsaved changes |
 | **Notifications stay for** | How long messages stay in the corner: 3, 4 or 8 seconds |
@@ -77,6 +92,10 @@ Windows**, which follows your Windows setting. Ventrail remembers your choice.
      changed"* with the lines you edited, and new or removed cells.
    - Results and charts inside the notebook aren't shown. If you only ran the notebook again,
      Ventrail says that only the results changed.
+   - **Pictures** (PNG, JPG, GIF, BMP, TIFF, WebP, icons) are shown **side by side**: the saved
+     picture on the left and the new one on the right.
+   - **Word documents** (`.docx`) are compared **paragraph by paragraph**, by their text. Changes
+     to formatting, pictures or layout aren't shown; if only those changed, Ventrail says so.
 3. **Tick** the files you want in this version, or click **Tick all**.
 4. At the bottom, write a short **Summary** (for example *"Finished chapter 3"*) and, if you like,
    a longer **Description**. Then click **Commit to main** (or press **Ctrl+Enter**).
@@ -93,6 +112,17 @@ that means for the selected file:
 
 Ventrail always asks first, and any current copy goes to the **Recycle Bin**, so you can still get
 it back.
+
+### Temporary files
+Some programs leave files behind that you never need to save: Word's `~$` lock files while a
+document is open, Windows' `Thumbs.db` and `desktop.ini`, macOS' `.DS_Store`, Python's
+`__pycache__` and Jupyter's checkpoints, `.tmp` files. When they show up in **Changes**, a note
+at the top of the list offers **Ignore them**. Ventrail then writes their names into the folder's
+`.gitignore` file so they stop showing up, now and later. The files themselves are not deleted.
+**Not now** hides the note until you open the folder again. You can also right-click one of them
+and choose **Ignore files like this**.
+
+New folders already start with a `.gitignore` that skips most of these files.
 
 ## 4. The AI storage advisor
 
@@ -114,6 +144,14 @@ Ventrail includes a small AI model that runs entirely on your computer and never
 - Click a version to see its description (if one was written) and which files it contains.
 - Select a file and click **Restore selected file** to bring that old copy back. History is
   never deleted: the restored file simply shows up as a new change that you can save.
+- If that file has edits you **haven't saved yet**, Ventrail asks first:
+  - **Save first, then restore** saves your current edits of that file as a version (only that
+    file), then restores the old copy. You can always come back to your edits.
+  - **Restore without saving** replaces your edits with the old copy.
+  - **Cancel** changes nothing.
+- To see only the versions that changed one file, right-click it and choose **See this file's
+  history** (on Files: **See its history**, which also works for a folder). A bar at the top of
+  History shows which file; **Show all** brings every version back.
 
 ## 6. Share with other computers (peer-to-peer)
 

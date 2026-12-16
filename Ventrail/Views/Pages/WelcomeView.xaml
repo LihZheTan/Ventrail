@@ -35,6 +35,7 @@
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
@@ -74,7 +75,40 @@
             </Border>
 
             <!-- ===================== Start ===================== -->
-            <StackPanel Grid.Row="1" Grid.Column="0">
+            <!-- ===================== What next? ===================== -->
+            <!-- Changes with the situation: save your changes, get a newer version, all saved ... -->
+            <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource GlowCard}" Padding="20,16" Margin="0,0,0,28">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Padding="20,9" FontSize="13.5"
+                            VerticalAlignment="Center" Margin="20,0,0,0" Command="{Binding DoNextStepCommand}"
+                            Content="{Binding NextStep.ActionText}"/>
+                    <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource AccentTintBrush}"/>
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NextStep.IsGoodNews}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AddedTintBrush}"/>
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource AddedBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Style="{StaticResource Icon}" Text="{Binding NextStep.Glyph}" FontSize="19"
+                                   Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="WHAT NEXT?" Style="{StaticResource PaneTitle}" Margin="0,0,0,2"/>
+                        <TextBlock Text="{Binding NextStep.Title}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding NextStep.Text}" Style="{StaticResource SubtleText}" FontSize="13"
+                                   TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <StackPanel Grid.Row="2" Grid.Column="0">
                 <TextBlock Text="Get started" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
 
                 <Button Style="{StaticResource StartOption}" Command="{Binding OpenFolderCommand}"
@@ -121,7 +155,7 @@
             </StackPanel>
 
             <!-- ===================== Recent ===================== -->
-            <DockPanel Grid.Row="1" Grid.Column="2">
+            <DockPanel Grid.Row="2" Grid.Column="2">
                 <TextBlock DockPanel.Dock="Top" Text="Recent repositories" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
                 <Border Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
                     <Grid>

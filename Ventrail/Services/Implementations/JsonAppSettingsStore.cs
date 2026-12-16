@@ -31,6 +31,7 @@ public class JsonAppSettingsStore : IAppSettingsStore
                 if (settings != null)
                 {
                     settings.NotificationSeconds = Math.Clamp(settings.NotificationSeconds, 2, 30);
+                    settings.SeenTips ??= new();   // "SeenTips": null in a hand-edited file
                     return settings;
                 }
             }

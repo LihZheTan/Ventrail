@@ -19,6 +19,7 @@ development week that introduced the feature.
 | History | 25 | History page: what each saved version changed in a file, line by line (new, edited, deleted, renamed, binary, notebook files), and picking versions and files in the real ViewModel |
 | Files | 89 | Files page: new folder, rename, move, delete (to the Recycle Bin), names Windows refuses, staying inside the repository and out of `.git`, files open elsewhere, and the context shown for each item; the Undo changes / Restore file / Remove button |
 | Tour | 52 | Welcome tour (offered on first start, Skip / Esc, Next / Back / Done, restarted from Settings) and the Settings page (saved straight away, Reset, reopen last repository, notification time, "Ask before deleting") |
+| Context | 77 | Context-aware help: the "What next?" card, unsaved count and window title, temporary files and `.gitignore`, the guide's one-time tips, one file's history, saving unsaved edits before a restore, picture and Word comparisons, right-click menus |
 | Regression | 38 | Bugs found in the bug check: names with `[ ]`, names sent by peers, nested Git folders, quick ticks, read-only files |
 
 ## Run

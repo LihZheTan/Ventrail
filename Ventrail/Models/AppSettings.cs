@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Ventrail.Models;
 
 /// <summary>
@@ -21,5 +23,16 @@ public class AppSettings
     /// <summary>How long notifications stay in the corner, in seconds (errors stay 3 seconds longer).</summary>
     public int NotificationSeconds { get; set; } = 4;
 
-    public AppSettings Copy() => (AppSettings)MemberwiseClone();
+    /// <summary>The guide character gives a short tip the first time something happens.</summary>
+    public bool ShowGuideTips { get; set; } = true;
+
+    /// <summary>Tips already shown (each appears once), e.g. "first-save".</summary>
+    public List<string> SeenTips { get; set; } = new();
+
+    public AppSettings Copy()
+    {
+        var copy = (AppSettings)MemberwiseClone();
+        copy.SeenTips = new List<string>(SeenTips);
+        return copy;
+    }
 }

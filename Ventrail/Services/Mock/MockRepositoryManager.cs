@@ -30,6 +30,8 @@ public class MockRepositoryManager : IRepositoryManager
             File("notes/old_ideas.txt", "Deleted", 0),
             File("notes/todo.md", "Modified", 412),   // text file, so the comparison has lines to show
             File("slides/scan_sample.svs", "Added", 2_400_000_000), // large specialised file for AI demo later
+            File("~$apter3_Methodology.docx", "Added", 162),          // Word's lock file: "junk" the app offers to ignore
+            File("figures/Thumbs.db", "Added", 18_432),               // Windows' picture previews: junk too
         };
 
         AddCommit("Add literature review draft", "Tan Lih Zhe", DateTime.Now.AddDays(-6),
@@ -173,6 +175,34 @@ public class MockRepositoryManager : IRepositoryManager
             diff.LinesAdded = 2;
             diff.LinesRemoved = 1;
         }
+        else if (filePath.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            // What the real app shows for a Word document: its text, paragraph by paragraph.
+            diff.Unit = "paragraph";
+            diff.Note = "Word document: text compared paragraph by paragraph (formatting and pictures aren't compared)";
+            diff.Lines = new List<DiffLine>
+            {
+                new() { Kind = DiffLineKind.Hunk, Text = "Around paragraph 12" },
+                new() { Kind = DiffLineKind.Context, Text = "3.2 Data collection", OldLineNumber = 12, NewLineNumber = 12 },
+                new() { Kind = DiffLineKind.Removed, Text = "A survey was sent to 80 students in March.", OldLineNumber = 13 },
+                new() { Kind = DiffLineKind.Added, Text = "An online survey was sent to 120 students in March and April.", NewLineNumber = 13 },
+                new() { Kind = DiffLineKind.Added, Text = "Responses were anonymous and stored on an encrypted drive.", NewLineNumber = 14 },
+                new() { Kind = DiffLineKind.Context, Text = "3.3 Analysis", OldLineNumber = 14, NewLineNumber = 15 },
+            };
+            diff.LinesAdded = 2;
+            diff.LinesRemoved = 1;
+        }
+        else if (Implementations.RepositoryManager.IsPicture(filePath))
+        {
+            // Demo pictures: the app's own logo stands in for the old and new copies.
+            var status = _workingChanges.FirstOrDefault(f => f.FilePath == filePath)?.TrackStatus ?? "Modified";
+            byte[]? logo = DemoPicture("Ventrail.png"), mascot = DemoPicture("Mascot/explain.png");
+            diff.OldImage = status == "Added" ? null : logo;
+            diff.NewImage = status == "Deleted" ? null : status == "Added" ? logo : mascot;
+            diff.Message = diff.IsPicture ? "The saved picture and the new one, side by side."
+                         : "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
+                           "compared line by line. You can still undo the changes to the whole file.";
+        }
         else
         {
             diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
@@ -194,6 +224,40 @@ public class MockRepositoryManager : IRepositoryManager
             return sample;
         }
         return GetFileDiff(filePath);   // Word, pictures ...: "can't be compared line by line"
+    }
+
+    // Ignoring hides the matching changes, and .gitignore itself shows up as a new file.
+    public bool IgnorePatterns(IEnumerable<string> patterns)
+    {
+        var set = new HashSet<string>(patterns);
+        int removed = _workingChanges.RemoveAll(f => Implementations.JunkFileDetector.PatternFor(f.FilePath) is { } p && set.Contains(p));
+        if (removed > 0 && !_workingChanges.Any(f => f.FilePath == ".gitignore"))
+        {
+            _workingChanges.Add(File(".gitignore", "Added", 64));
+        }
+        return removed > 0;
+    }
+
+    // A picture from the app's own resources (null when there is no WPF application, e.g. in tests).
+    private static byte[]? DemoPicture(string name)
+    {
+        try
+        {
+            var info = System.Windows.Application.GetResourceStream(
+                new Uri($"pack://application:,,,/Ventrail;component/Assets/{name}"));
+            if (info is null)
+            {
+                return null;
+            }
+            using var stream = info.Stream;
+            using var copy = new System.IO.MemoryStream();
+            stream.CopyTo(copy);
+            return copy.ToArray();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     public bool HasSavedVersion(string relativePath)

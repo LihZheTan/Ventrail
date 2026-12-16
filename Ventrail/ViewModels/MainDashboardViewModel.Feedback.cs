@@ -95,6 +95,8 @@ public partial class MainDashboardViewModel
         DialogMessage = message;
         DialogConfirmText = confirmText;
         DialogCancelText = cancelText;
+        DialogAltText = string.Empty;   // AskWithAlternativeAsync sets it after this call
+        _dialogAltChosen = false;
         DialogIcon = icon;
         DialogCode = code;
         IsDialogInputVisible = false;   // AskForTextAsync / AskToChooseAsync turn these on after this call
@@ -164,6 +166,38 @@ public partial class MainDashboardViewModel
         DialogChoices.Clear();
         OnPropertyChanged(nameof(HasDialogChoices));
         return ok ? choice : null;
+    }
+
+    // ---- a third button, for "do this other thing instead" (e.g. Save first / Replace / Cancel) ----
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDialogAlt))]
+    private string _dialogAltText = string.Empty;
+
+    public bool HasDialogAlt => DialogAltText.Length > 0;
+
+    private bool _dialogAltChosen;
+
+    /// <summary>
+    /// A dialog with three answers: the main button (Confirm), a second choice (Alternative),
+    /// and Cancel (also Esc).
+    /// </summary>
+    public async Task<DialogAnswer> AskWithAlternativeAsync(string title, string message, string confirmText,
+                                                            string alternativeText, string cancelText, string icon = "")
+    {
+        var answer = AskAsync(title, message, confirmText, cancelText, icon);
+        DialogAltText = alternativeText;
+        bool ok = await answer;
+        bool alt = _dialogAltChosen;
+        DialogAltText = string.Empty;
+        return ok ? DialogAnswer.Confirm : alt ? DialogAnswer.Alternative : DialogAnswer.Cancel;
+    }
+
+    [RelayCommand]
+    private void ChooseDialogAlternative()
+    {
+        _dialogAltChosen = true;
+        CloseDialog(false);
     }
 
     [RelayCommand]

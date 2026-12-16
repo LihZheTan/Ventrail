@@ -382,7 +382,8 @@ public static class NotebookDiff
     }
 
     // Longest common subsequence: the pairs (index in a, index in b) that stay the same, in order.
-    private static List<(int A, int B)> Lcs(IReadOnlyList<string> a, IReadOnlyList<string> b)
+    // Also used by WordDocumentDiff to line up paragraphs.
+    internal static List<(int A, int B)> Lcs(IReadOnlyList<string> a, IReadOnlyList<string> b)
     {
         var pairs = new List<(int, int)>();
         if (a.Count == 0 || b.Count == 0)

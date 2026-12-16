@@ -167,6 +167,8 @@ public partial class MainDashboardViewModel : ObservableObject
 
     partial void OnSelectedFileChanged(FileAsset? value)
     {
+        OnPropertyChanged(nameof(SelectedFileIsJunk));
+        OnPropertyChanged(nameof(SelectedFileTickText));
         if (value != null)
             CheckFileRecommendation(value.FilePath);
         _ = LoadInlineDiffAsync(value);   // the comparison shows next to the list
@@ -453,6 +455,7 @@ public partial class MainDashboardViewModel : ObservableObject
             StatusText = $"Version saved ({hash}).";
             await Task.Delay(350);
             ShowToast($"Version {hash} saved successfully", ToastKind.Success);
+            ShowTip("first-save");
         }
         finally
         {
@@ -475,7 +478,16 @@ public partial class MainDashboardViewModel : ObservableObject
     {
         string path = SelectedCommitFile!.FilePath, hash = SelectedCommit!.Hash;
 
-        if (!await AskAsync(
+        // Unsaved edits in this file? Offer to save them first (that answer also confirms the restore).
+        bool hasEdits = Changes.Any(c => c.FilePath == path && c.TrackStatus != "Deleted");
+        if (hasEdits)
+        {
+            if (!await OfferToSaveBeforeRestoreAsync(path, hash[..7]))
+            {
+                return;
+            }
+        }
+        else if (!await AskAsync(
                 "Restore this file?",
                 $"\"{path}\" will be replaced with the copy from version {hash[..7]}.\n\n" +
                 "Your history is not changed: the current version is still saved, and you can restore it the same way.",
@@ -489,6 +501,7 @@ public partial class MainDashboardViewModel : ObservableObject
         LogActivity($"Restored {path} from version {hash[..7]}");
         StatusText = $"Restored {path} from version {hash[..7]}. Save a version to keep it.";
         ShowToast($"Restored {System.IO.Path.GetFileName(path)}. Save a version to keep it.", ToastKind.Success);
+        ShowTip("first-restore");
     });
     }
 
@@ -660,6 +673,7 @@ public partial class MainDashboardViewModel : ObservableObject
         {
             History.Add(c);
         }
+        RebuildHistoryView();   // the timeline (all versions, or one file's)
 
         SelectedFile = Changes.FirstOrDefault(f => f.FilePath == selectedPath);
         SelectedCommit = History.FirstOrDefault(c => c.Hash == selectedHash);
@@ -686,6 +700,8 @@ public partial class MainDashboardViewModel : ObservableObject
 
         UpdateSuggestion();
         RefreshPeerList();   // "Get latest" vs "Download a copy" depends on this history
+        UpdateContext();     // Home's "What next?", the unsaved count, temporary files
+        _ = RefreshHistoryFilterAsync();
         _ = ClassifyChangesAsync(files, root);
     }
 
@@ -785,6 +801,7 @@ public partial class MainDashboardViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasRecentRepositories));
+        OnPropertyChanged(nameof(NextStep));
     }
 
     // Rebuilt on open/refresh and after a file action (not after every stage). Folders that were open
