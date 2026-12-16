@@ -230,7 +230,7 @@
                         </DockPanel>
                         <Button Content="{Binding CommitButtonText}" Style="{StaticResource AccentButton}" Padding="0,8"
                                 Command="{Binding CommitCommand}"
-                                ToolTip="Save the ticked files as a new version (Ctrl+Enter)"/>
+                                ToolTip="{Binding CommitButtonTip}"/>
                     </StackPanel>
                 </Border>
 
@@ -299,7 +299,7 @@
 
             <!-- ============ History tab ============ -->
             <Grid Style="{StaticResource OnHistoryTab}">
-                <TextBlock Text="No versions saved yet. Commit some changes to start your history."
+                <TextBlock Text="No versions saved yet. Save a version on the Changes page to start your history."
                            Style="{StaticResource SubtleText}" TextAlignment="Center" Margin="24"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding HasHistory, Converter={StaticResource InverseBoolToVis}}"/>
@@ -487,7 +487,7 @@
                 </DockPanel.Style>
                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
                     <TextBlock Text="Select a file to see what changed" Style="{StaticResource SectionTitle}"/>
-                    <TextBlock Text="Tick the files to include in the next version, then write a summary and commit."
+                    <TextBlock Text="Tick the files to include in the next version, then write a summary and click Save version."
                                Style="{StaticResource SubtleText}" Margin="0,4,0,0"/>
                 </StackPanel>
                 <Border Style="{StaticResource Card}" Padding="12,10">

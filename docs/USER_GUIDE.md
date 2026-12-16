@@ -98,7 +98,7 @@ Windows**, which follows your Windows setting. Ventrail remembers your choice.
      to formatting, pictures or layout aren't shown; if only those changed, Ventrail says so.
 3. **Tick** the files you want in this version, or click **Tick all**.
 4. At the bottom, write a short **Summary** (for example *"Finished chapter 3"*) and, if you like,
-   a longer **Description**. Then click **Commit to main** (or press **Ctrl+Enter**).
+   a longer **Description**. Then click **Save version** (or press **Ctrl+Enter**).
 
 The button above the comparison takes a file back to the last saved version. Its name says what
 that means for the selected file:
@@ -223,7 +223,7 @@ Before two computers can share, they **pair**. You only do this once for each co
 | **Ctrl+1** / **Ctrl+2** / **Ctrl+3** / **Ctrl+4** | Changes / History / Peer-to-peer / Files |
 | **Ctrl+,** | Settings |
 | **F5** | Scan for changes |
-| **Ctrl+Enter** | Commit (in the Summary or Description box) |
+| **Ctrl+Enter** | Save version (in the Summary or Description box) |
 | **Ctrl+Shift+F** | Show the repository in File Explorer |
 | **F1** | Open this user guide |
 | **Esc** | Close a dialog |

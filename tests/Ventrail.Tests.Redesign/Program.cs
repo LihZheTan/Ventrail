@@ -83,7 +83,7 @@ MainDashboardViewModel NewVm(Ventrail.Services.Contracts.IRepositoryManager repo
 
 var vm = NewVm(new MockRepositoryManager());
 await vm.InitializeDashboardAsync(@"C:\Demo\Thesis");
-Check("commit button names the branch", vm.CommitButtonText == "Commit to main", vm.CommitButtonText);
+Check("save button says Save version, tooltip names the branch", vm.CommitButtonText == "Save version" && vm.CommitButtonTip.Contains("on main"), vm.CommitButtonTip);
 Check("page header shows when the folder was last scanned", vm.LastScanText.StartsWith("Last scanned at "), vm.LastScanText);
 
 vm.SelectedFile = vm.Changes.First(f => f.FileName == "todo.md");
@@ -123,7 +123,7 @@ await real.InitializeDashboardAsync(root);
 await real.StageAllCommand.ExecuteAsync(null);
 real.CommitMessage = "Add chapter outline";
 real.CommitDescription = "Covers sections 1-3.\nMore to come.";
-Check("commit button follows the real branch", real.CommitButtonText.StartsWith("Commit to "), real.CommitButtonText);
+Check("save button tooltip follows the real branch", real.CommitButtonText == "Save version" && real.CommitButtonTip.Contains($"on {real.BranchName}"), real.CommitButtonTip);
 await real.CommitCommand.ExecuteAsync(null);
 using (var repo = new Repository(root))
 {

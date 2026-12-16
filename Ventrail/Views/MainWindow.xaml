@@ -288,7 +288,7 @@
                 <DockPanel Margin="0,0,0,14">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding CommitProgress, StringFormat={}{0:0}%}" FontWeight="SemiBold"
                                VerticalAlignment="Bottom"/>
-                    <TextBlock Text="Committing changes..." Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="Saving your version..." Style="{StaticResource SectionTitle}"/>
                 </DockPanel>
                 <ProgressBar Style="{StaticResource GlowProgressBar}" Value="{Binding CommitProgress, Mode=OneWay}"/>
                 <TextBlock Text="{Binding CommitProgressText}" Margin="0,12,0,0"/>

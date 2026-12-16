@@ -30,9 +30,13 @@ public partial class MainDashboardViewModel
 
     [ObservableProperty] private string _commitDescription = string.Empty;
 
-    // "Commit to main" on the commit button.
-    public string CommitButtonText => string.IsNullOrEmpty(BranchName) ? "Commit" : $"Commit to {BranchName}";
-    partial void OnBranchNameChanged(string value) => OnPropertyChanged(nameof(CommitButtonText));
+    // The save button. UAT participants (P05, P07) expected "Save version" rather than Git's
+    // "Commit to main"; the branch is still shown in the sidebar and the button's tooltip.
+    public string CommitButtonText => "Save version";
+    public string CommitButtonTip => string.IsNullOrEmpty(BranchName)
+        ? "Save the ticked files as a new version (Ctrl+Enter)"
+        : $"Save the ticked files as a new version on {BranchName} (Ctrl+Enter)";
+    partial void OnBranchNameChanged(string value) => OnPropertyChanged(nameof(CommitButtonTip));
 
     // "Last scanned at 14:05" under "Scan for changes" in the toolbar.
     [ObservableProperty] private string _lastScanText = "Not scanned yet";

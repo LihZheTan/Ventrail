@@ -240,7 +240,7 @@ public partial class MainDashboardViewModel
     // Spinner overlay while a folder is being opened and scanned.
     [ObservableProperty] private bool _isLoadingRepository;
 
-    // Full-screen "Committing Changes..." progress screen.
+    // Full-screen "Saving your version..." progress screen.
     [ObservableProperty] private bool _isCommitting;
     [ObservableProperty] private double _commitProgress;           // 0-100
     [ObservableProperty] private string _commitProgressText = string.Empty;

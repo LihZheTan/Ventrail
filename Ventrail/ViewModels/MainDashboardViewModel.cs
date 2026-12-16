@@ -616,7 +616,7 @@ public partial class MainDashboardViewModel : ObservableObject
             _ => $" and unticked {leaveOut.Count} large files"
         };
         LogActivity($"AI suggestion accepted: \"{suggestion.Message}\"{unticked}");
-        ShowToast($"Message filled in{unticked}. Check it, then commit.", ToastKind.Success, 4);
+        ShowToast($"Message filled in{unticked}. Check it, then click Save version.", ToastKind.Success, 4);
     });
     }
 
