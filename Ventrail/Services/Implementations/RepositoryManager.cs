@@ -429,7 +429,7 @@ public class RepositoryManager : IRepositoryManager
     // Bigger files are not compared line by line (too slow, and too long to read anyway).
     private const long MaxDiffBytes = 2 * 1024 * 1024;
     private const int MaxDiffLines = 3000;
-    private const long MaxNotebookBytes = 25 * 1024 * 1024;   // also the limit for Word documents
+    private const long MaxNotebookBytes = 25 * 1024 * 1024;   // also the limit for Word, Excel, PowerPoint, CSV and PDF files
     private const long MaxPictureBytes = 15 * 1024 * 1024;
 
     // Picture types WPF can show (WebP when Windows has its codec).
@@ -502,16 +502,16 @@ public class RepositoryManager : IRepositoryManager
             }
         }
 
-        // Word documents: their text, paragraph by paragraph.
-        if (WordDocumentDiff.IsWordDocument(filePath) && size <= MaxNotebookBytes && (saved != null || onDisk))
+        // Word, Excel, PowerPoint, CSV and PDF files: by their contents.
+        if (DocumentDiff.IsDocument(filePath) && size <= MaxNotebookBytes && (saved != null || onDisk))
         {
             byte[]? now = onDisk ? TryReadAllBytes(full) : null;
             if (!onDisk || now != null)
             {
-                FileDiff? word = WordDocumentDiff.Build(filePath, saved is null ? null : ReadBlob(saved), now, MaxDiffLines);
-                if (word != null)
+                FileDiff? document = DocumentDiff.Build(filePath, saved is null ? null : ReadBlob(saved), now, MaxDiffLines);
+                if (document != null)
                 {
-                    return word;
+                    return document;
                 }
             }
         }
@@ -523,8 +523,7 @@ public class RepositoryManager : IRepositoryManager
         }
         if (saved?.IsBinary == true || (onDisk && LooksBinary(full)))
         {
-            diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
-                           "compared line by line. You can still undo the changes to the whole file.";
+            diff.Message = WhyNotCompared(filePath) + "You can still undo the changes to the whole file.";
             return diff;
         }
 
@@ -621,17 +620,17 @@ public class RepositoryManager : IRepositoryManager
             return diff;
         }
 
-        if (WordDocumentDiff.IsWordDocument(filePath) && size <= MaxNotebookBytes)
+        if (DocumentDiff.IsDocument(filePath) && size <= MaxNotebookBytes)
         {
-            FileDiff? word = WordDocumentDiff.Build(filePath, before is null ? null : ReadBlob(before),
+            FileDiff? document = DocumentDiff.Build(filePath, before is null ? null : ReadBlob(before),
                                                     after is null ? null : ReadBlob(after), MaxDiffLines);
-            if (word != null)
+            if (document != null)
             {
                 if (oldPath != filePath)
                 {
-                    word.Note = $"Renamed from {oldPath} · {word.Note}";
+                    document.Note = $"Renamed from {oldPath} · {document.Note}";
                 }
-                return word;
+                return document;
             }
         }
 
@@ -642,8 +641,7 @@ public class RepositoryManager : IRepositoryManager
         }
         if (before?.IsBinary == true || after?.IsBinary == true)
         {
-            diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
-                           "compared line by line. You can still restore the whole file.";
+            diff.Message = WhyNotCompared(filePath) + "You can still restore the whole file.";
             return diff;
         }
 
@@ -698,6 +696,11 @@ public class RepositoryManager : IRepositoryManager
         string path = relativePath.Replace('\\', '/').Trim('/');
         return path.Length > 0 && Use(repo => repo.Head.Tip?[path] != null);
     }
+
+    // Documents only get here when they couldn't be opened as their type.
+    private static string WhyNotCompared(string filePath) => DocumentDiff.KindOf(filePath) is { } kind
+        ? $"This {kind} couldn't be read, so it can't be compared. It may be damaged or protected by a password. "
+        : "This kind of file (for example a video, a zip file or an older Office file) can't be compared line by line. ";
 
     // Every line of a new or deleted file, as added or removed lines.
     private static void AddWholeFile(FileDiff diff, string text, DiffLineKind kind)

@@ -1251,3 +1251,16 @@ slightly different fonts, and offer light and dark themes.
   TLS and pairing. **All 465 checks in 11 suites pass.**
 - **Not encrypted:** UDP discovery messages (computer names, peer ids, repository keys) on the
   local network.
+
+**Follow-up: Excel, PowerPoint, CSV and PDF comparison**
+- **Why:** the target users work mostly in Office files, but only Word documents could be compared.
+- **What changed:**
+  - **Excel and CSV** are compared cell by cell (`SpreadsheetDiff`, `CsvDiff`, `TableDiff`), with
+    the heading in the label: *"C3 (Score): 70"*. An added row, column or sheet shows as one;
+  - **PowerPoint** is compared slide by slide, with speaker notes (`PresentationDiff`);
+  - **PDF** is compared sentence by sentence (`PdfDiff`), using the new library PdfPig 0.1.16
+    (Apache-2.0). The other formats needed no library;
+  - a document that can't be opened now says it may be damaged or protected by a password.
+- **Not compared:** formatting, charts, pictures, layout, scanned PDF pages. `.svs` slides were left out.
+- **Testing:** new `Ventrail.Tests.Documents` suite, **46 checks**. Also tried on files saved by
+  Excel and PowerPoint, PDFs printed by Edge, and a 65-page PDF exported by Word (under 2 seconds).

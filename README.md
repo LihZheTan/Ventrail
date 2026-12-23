@@ -2,9 +2,11 @@
 
 # Ventrail
 
-**Version control for people who don't use Git**: keep every version of your thesis, designs or
-research data, get offline AI advice on what to save, and share versions directly with computers
-on the same network. No account, no cloud, no command line.
+**Your easy gateway to Git**
+
+Save, compare and restore versions of your files, no Git knowledge needed. Keep every version of
+your thesis, designs or research data, get offline AI advice on what to save, and share versions
+directly with computers on the same network. No account, no cloud, no command line.
 
 *Capstone Project 2, Sunway University, by Tan Lih Zhe.*
 Windows desktop app: C# · .NET 8 · WPF (MVVM) · LibGit2Sharp · ML.NET · TCP/UDP sockets with a
@@ -31,6 +33,8 @@ Kademlia DHT.
   - Line-by-line diff view.
   - **Jupyter notebooks** (`.ipynb`) are compared cell by cell: only the code and text you
     changed, without the results and embedded charts.
+  - **Word, Excel, PowerPoint, CSV and PDF files** are compared by their contents: paragraphs,
+    cells, slides or sentences. Pictures are shown side by side.
 - **Offline AI storage advisor.** An ML.NET model (99.9 % accuracy on held-out data) flags
   *heavy* files that would bloat the history.
   - It writes the commit message for you and suggests leaving out huge files.
@@ -103,6 +107,7 @@ from [installer/Ventrail.iss](installer/Ventrail.iss).
 ## Licence and credits
 
 Built on [LibGit2Sharp](https://github.com/libgit2/libgit2sharp) (MIT),
-[ML.NET](https://github.com/dotnet/machinelearning) (MIT) and
-[CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT).
+[ML.NET](https://github.com/dotnet/machinelearning) (MIT),
+[CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT) and
+[PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).
 Academic project. All rights reserved by the author unless stated otherwise.

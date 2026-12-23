@@ -50,6 +50,7 @@ Views (XAML)  ──binding──▶  MainDashboardViewModel  ──interfaces�
 | Exact file paths only (names like `report[1].docx` are never read as patterns) | `StageExact`, `WriteFromCommit` |
 | Line-by-line diff | `GetFileDiff` |
 | Jupyter notebooks compared cell by cell | `NotebookReader`, `NotebookDiff` |
+| Word, Excel, CSV, PowerPoint and PDF files compared by their contents | `DocumentDiff` (picks the type), `WordDocumentDiff`, `SpreadsheetDiff`, `CsvDiff`, `PresentationDiff`, `PdfDiff` |
 
 **Jupyter notebooks.** A `.ipynb` file is one JSON document that mixes the cells the user wrote
 with their outputs (results, charts as embedded pictures), so a line-by-line diff is mostly noise.
@@ -63,6 +64,18 @@ with their outputs (results, charts as embedded pictures), so a line-by-line dif
   notebook's size is outputs. A notebook that can't be parsed falls back to the text diff.
 - Git still stores the whole file, outputs included, so restoring a version brings back exactly
   what was saved.
+
+**Documents.** Each type is read into a list of plain items, and the two lists are lined up by
+`SequenceAligner`, so something added in the middle doesn't make everything after it look changed.
+- `OfficePackage` opens `.xlsx` and `.pptx` files (a zip of XML files) without any library.
+- `TableDiff` compares Excel sheets and CSV files: sheets by name, columns by their headings, rows
+  by their contents, then cell by cell. Formulas are compared relative to their cell, so a formula
+  that only moved down isn't a change. Up to 500,000 cells.
+- `PresentationDiff` compares slides in their order, then the paragraphs and notes on each one.
+- `PdfDiff` reads the text with PdfPig and compares sentences, because one added word can move every
+  line after it. Up to 500 pages.
+- Files up to 25 MB are compared. One that can't be read (damaged or password-protected) gets a
+  plain message instead.
 
 ## 3. AI storage advisor (Weeks 8-9)
 

@@ -102,6 +102,12 @@ Windows**, which follows your Windows setting. Ventrail remembers your choice.
      picture on the left and the new one on the right.
    - **Word documents** (`.docx`) are compared **paragraph by paragraph**, by their text. Changes
      to formatting, pictures or layout aren't shown; if only those changed, Ventrail says so.
+   - **Excel workbooks** (`.xlsx`) and **CSV files** are compared **cell by cell**: *"C3 (Score): 70"*
+     becomes *"C3 (Score): 75"*. A new row, column or sheet shows as one, not as everything after it
+     changing. Formatting and charts aren't compared.
+   - **PowerPoint presentations** (`.pptx`) are compared **slide by slide**: their text and speaker notes.
+   - **PDFs** are compared **sentence by sentence**, by their text. Scanned pages have no text to
+     compare, and Ventrail says so.
 3. **Tick** the files you want in this version, or click **Tick all**.
 4. At the bottom, write a short **Summary** (for example *"Finished chapter 3"*) and, if you like,
    a longer **Description**. Then click **Save version** (or press **Ctrl+Enter**).

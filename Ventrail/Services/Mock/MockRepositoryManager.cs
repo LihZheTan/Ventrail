@@ -192,6 +192,21 @@ public class MockRepositoryManager : IRepositoryManager
             diff.LinesAdded = 2;
             diff.LinesRemoved = 1;
         }
+        else if (filePath.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            // What the real app shows for a spreadsheet: the cells that changed.
+            diff.Note = "Excel workbook: 1 cell changed, 1 row added";
+            diff.Lines = new List<DiffLine>
+            {
+                new() { Kind = DiffLineKind.Hunk, Text = "Sheet \"Responses\", row 14" },
+                new() { Kind = DiffLineKind.Removed, Text = "C14 (Score): 62.5", OldLineNumber = 14 },
+                new() { Kind = DiffLineKind.Added, Text = "C14 (Score): 67.5", NewLineNumber = 14 },
+                new() { Kind = DiffLineKind.Hunk, Text = "Sheet \"Responses\", row 21" },
+                new() { Kind = DiffLineKind.Added, Text = "P20 | Business | 72.5", NewLineNumber = 21 },
+            };
+            diff.LinesAdded = 2;
+            diff.LinesRemoved = 1;
+        }
         else if (Implementations.RepositoryManager.IsPicture(filePath))
         {
             // Demo pictures: the app's own logo stands in for the old and new copies.
@@ -200,12 +215,12 @@ public class MockRepositoryManager : IRepositoryManager
             diff.OldImage = status == "Added" ? null : logo;
             diff.NewImage = status == "Deleted" ? null : status == "Added" ? logo : mascot;
             diff.Message = diff.IsPicture ? "The saved picture and the new one, side by side."
-                         : "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
+                         : "This kind of file (for example a video, a zip file or an older Office file) can't be " +
                            "compared line by line. You can still undo the changes to the whole file.";
         }
         else
         {
-            diff.Message = "This kind of file (for example a Word document, spreadsheet or picture) can't be " +
+            diff.Message = "This kind of file (for example a video, a zip file or an older Office file) can't be " +
                            "compared line by line. You can still undo the changes to the whole file.";
         }
         return diff;

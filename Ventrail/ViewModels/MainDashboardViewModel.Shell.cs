@@ -243,8 +243,9 @@ public partial class MainDashboardViewModel
     {
         return AskAsync(
         "About Ventrail",
-        $"{AppVersion}\n\nVersion control for non-technical users, with an offline AI storage advisor and " +
-        "peer-to-peer sharing on your local network.\n\nCapstone Project 2, Sunway University, by Tan Lih Zhe.\n" +
+        $"Your easy gateway to Git\n{AppVersion}\n\n" +
+        "Save, compare and restore versions of your files, no Git knowledge needed. Includes an offline " +
+        "AI storage advisor and peer-to-peer sharing on your local network.\n\nCapstone Project 2, Sunway University, by Tan Lih Zhe.\n" +
         "Built with .NET 8, WPF, LibGit2Sharp and ML.NET.",
         "OK", string.Empty, "");
     }
