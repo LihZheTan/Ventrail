@@ -1,8 +1,8 @@
-<img src="Ventrail/Assets/Ventrail.png" alt="Ventrail logo: two white rings on a red circle" width="96" align="right">
+<p align="center"><img src="Ventrail/Assets/Ventrail.png" alt="Ventrail logo: two white rings on a red circle" width="96"></p>
 
-# Ventrail
+<h1 align="center">Ventrail</h1>
 
-**Your easy gateway to Git**
+<p align="center"><b>Your easy gateway to Git</b></p>
 
 Save, compare and restore versions of your files, no Git knowledge needed. Keep every version of
 your thesis, designs or research data, get offline AI advice on what to save, and share versions
