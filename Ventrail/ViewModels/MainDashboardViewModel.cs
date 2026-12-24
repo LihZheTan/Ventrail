@@ -57,7 +57,7 @@ public partial class MainDashboardViewModel : ObservableObject
 
     public bool IsDemoMode { get; }
 
-    // "Version 0.9.0 beta" on the Welcome page and in About (from <Version> in Ventrail.csproj).
+    // "Version 1.0.0" on the Welcome page and in About (from <Version> in Ventrail.csproj).
     public string AppVersion
     {
         get
@@ -67,7 +67,7 @@ public partial class MainDashboardViewModel : ObservableObject
         }
     }
 
-    // "0.9.0 beta" from <Version>0.9.0-beta</Version>. The build adds "+<commit id>" after the
+    // "1.0.0" from <Version>1.0.0</Version> ("1.1.0 beta" from 1.1.0-beta). The build adds "+<commit id>" after the
     // version, which isn't for people, so it is cut off.
     public static string VersionNumber
     {
@@ -79,7 +79,7 @@ public partial class MainDashboardViewModel : ObservableObject
             if (string.IsNullOrEmpty(info))
             {
                 var v = assembly.GetName().Version;
-                return v is null ? "0.9" : $"{v.Major}.{v.Minor}.{v.Build}";
+                return v is null ? "1.0" : $"{v.Major}.{v.Minor}.{v.Build}";
             }
             int plus = info.IndexOf('+');
             return (plus >= 0 ? info[..plus] : info).Replace('-', ' ');
@@ -140,7 +140,8 @@ public partial class MainDashboardViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSuggestionVisible))]
     private bool _isSuggestionDismissed;
 
-    public bool IsSuggestionVisible => Suggestion is not null && !IsSuggestionDismissed;
+    // Held back while a warning is open: it needs an answer first, and both would hide the file list.
+    public bool IsSuggestionVisible => Suggestion is not null && !IsSuggestionDismissed && !HasWarning;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(StageAllCommand),
@@ -464,6 +465,7 @@ public partial class MainDashboardViewModel : ObservableObject
             CommitProgressText = "Done";
             CommitMessage = string.Empty;
             CommitDescription = string.Empty;
+            var progressBefore = FolderProgress.From(History, DateTime.Now);
             await ReloadAsync();
 
             string hash = History.FirstOrDefault()?.ShortHash ?? string.Empty;
@@ -473,7 +475,10 @@ public partial class MainDashboardViewModel : ObservableObject
             StatusText = $"Version saved ({hash}).";
             await Task.Delay(350);
             ShowToast($"Version {hash} saved successfully", ToastKind.Success);
-            ShowTip("first-save");
+            if (!ShowTip("first-save"))
+            {
+                CelebrateProgress(progressBefore);
+            }
         }
         finally
         {
@@ -624,7 +629,13 @@ public partial class MainDashboardViewModel : ObservableObject
             await ReloadAsync();   // rebuilds the suggestion for the files still ticked
         }
 
-        CommitMessage = (Suggestion ?? suggestion).Message;
+        suggestion = Suggestion ?? suggestion;
+        CommitMessage = suggestion.Message;
+        bool describe = suggestion.HasDetails && string.IsNullOrWhiteSpace(CommitDescription);
+        if (describe)
+        {
+            CommitDescription = suggestion.DetailsText;   // never over the user's own words
+        }
         IsSuggestionDismissed = true;
 
         string unticked = leaveOut.Count switch
@@ -634,7 +645,7 @@ public partial class MainDashboardViewModel : ObservableObject
             _ => $" and unticked {leaveOut.Count} large files"
         };
         LogActivity($"AI suggestion accepted: \"{suggestion.Message}\"{unticked}");
-        ShowToast($"Message filled in{unticked}. Check it, then click Save version.", ToastKind.Success, 4);
+        ShowToast($"{(describe ? "Message and description" : "Message")} filled in{unticked}. Check {(describe ? "them" : "it")}, then click Save version.", ToastKind.Success, 4);
     });
     }
 
@@ -657,10 +668,12 @@ public partial class MainDashboardViewModel : ObservableObject
     private async Task ReloadAsync(List<FileAsset>? scanned = null)
     {
         string root = CurrentDirectory;
-        var (files, history, branch, fingerprint) = await Background(() =>
+        var (files, history, branch, fingerprint, toCompare, edits) = await Background(() =>
         {
             var found = scanned ?? _repo.ScanWorkingDirectory();
-            return (found, _repo.GetCommitHistory(), _repo.GetCurrentBranchName(), Fingerprint(root, found));
+            var versions = _repo.GetCommitHistory();
+            return (found, versions, _repo.GetCurrentBranchName(), Fingerprint(root, found),
+                    UseKnownInsights(root, found, versions.FirstOrDefault()?.Hash ?? string.Empty), EditTimes(root, found));
         });
         _liveFingerprint = fingerprint;   // what the list now shows (see MainDashboardViewModel.Live.cs)
 
@@ -676,6 +689,10 @@ public partial class MainDashboardViewModel : ObservableObject
             if (previous.TryGetValue(f.FilePath, out var old) && old.SizeInBytes == f.SizeInBytes)
             {
                 f.Classification = old.Classification;
+            }
+            if (old?.TrackStatus == f.TrackStatus && f.SizeInBytes > 0)
+            {
+                f.Insight ??= old.Insight;   // until the new comparison is ready, so nothing flickers
             }
         }
 
@@ -721,11 +738,13 @@ public partial class MainDashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedNodeHint));
         ShowNodeChangesCommand.NotifyCanExecuteChanged();
 
+        TrackWork(edits, DateTime.Now);
         UpdateSuggestion();
         RefreshPeerList();   // "Get latest" vs "Download a copy" depends on this history
         UpdateContext();     // Home's "What next?", the unsaved count, temporary files
         _ = RefreshHistoryFilterAsync();
         _ = ClassifyChangesAsync(files, root);
+        _ = CompareChangesAsync(toCompare, root);
     }
 
     // ---------- AI suggestions ----------

@@ -36,6 +36,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
@@ -110,7 +111,7 @@
                 </DockPanel>
             </Border>
 
-            <StackPanel Grid.Row="2" Grid.Column="0">
+            <StackPanel Grid.Row="3" Grid.Column="0">
                 <TextBlock Text="Get started" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
 
                 <Button Style="{StaticResource StartOption}" Command="{Binding OpenFolderCommand}"
@@ -157,7 +158,112 @@
             </StackPanel>
 
             <!-- ===================== Recent ===================== -->
-            <DockPanel Grid.Row="2" Grid.Column="2">
+            <!-- ===================== Progress ===================== -->
+            <!-- Level, streak, this week and badges, with the guide. Off in Settings: the row disappears. -->
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Card}" Padding="20,16,20,16" Margin="0,0,0,28"
+                    Visibility="{Binding IsProgressVisible, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Image DockPanel.Dock="Left" Source="{Binding ProgressPoseImage}" Height="150" Margin="0,0,20,-16"
+                           VerticalAlignment="Bottom" RenderOptions.BitmapScalingMode="HighQuality"
+                           AutomationProperties.Name="Ventrail's guide character">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Style.Triggers>
+                                    <!-- Narrow window: the text needs the room more than she does -->
+                                    <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource WidthBelow}, ConverterParameter=780}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel>
+                            <!-- This week: one circle per day -->
+                            <StackPanel DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Progress.StreakText}" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                           ToolTip="Days in a row with a saved version"/>
+                                <ItemsControl ItemsSource="{Binding Progress.Week}" Margin="0,8,0,0" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="Day" Width="26" Height="26" CornerRadius="13" BorderThickness="1.5" Margin="5,0,0,0"
+                                                    BorderBrush="{DynamicResource LineBrush}" Background="Transparent" ToolTip="{Binding Tip}">
+                                                <TextBlock x:Name="Letter" Text="{Binding Letter}" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource SubtleTextBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsSaved}" Value="True">
+                                                    <Setter TargetName="Day" Property="Background" Value="{DynamicResource AddedTintBrush}"/>
+                                                    <Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource AddedBrush}"/>
+                                                    <Setter TargetName="Letter" Property="Foreground" Value="{DynamicResource AddedBrush}"/>
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsToday}" Value="True"/>
+                                                        <Condition Binding="{Binding IsSaved}" Value="False"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                    <Setter TargetName="Letter" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                                </MultiDataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="PROGRESS" Style="{StaticResource PaneTitle}"
+                                           Margin="0,0,0,2"/>
+                                <TextBlock Text="{Binding Progress.LevelTitle}" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{Binding ProgressMessage}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <ProgressBar Style="{StaticResource GlowProgressBar}" Value="{Binding Progress.LevelPercent, Mode=OneWay}"
+                                     Maximum="100" Margin="0,12,0,6" AutomationProperties.Name="Progress to the next level"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Progress.BadgeText}" Style="{StaticResource SubtleText}" FontSize="12"/>
+                            <TextBlock Text="{Binding Progress.LevelText}" Style="{StaticResource SubtleText}" FontSize="12"/>
+                        </DockPanel>
+
+                        <!-- Badges: faded until earned; the tooltip says how to earn each one -->
+                        <ItemsControl ItemsSource="{Binding Progress.Badges}" Margin="0,10,0,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="Badge" CornerRadius="13" Padding="10,4" Margin="0,0,8,6" BorderThickness="1" Opacity="0.6"
+                                            BorderBrush="{DynamicResource LineBrush}" Background="Transparent" ToolTip="{Binding Tip}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="12"
+                                                       Margin="0,0,6,0" Foreground="{DynamicResource SubtleTextBrush}"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="12"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsEarned}" Value="True">
+                                            <Setter TargetName="Badge" Property="Opacity" Value="1"/>
+                                            <Setter TargetName="Badge" Property="Background" Value="{DynamicResource ModifiedTintBrush}"/>
+                                            <Setter TargetName="Badge" Property="BorderBrush" Value="{DynamicResource ModifiedBrush}"/>
+                                            <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource ModifiedBrush}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <DockPanel Grid.Row="3" Grid.Column="2">
                 <TextBlock DockPanel.Dock="Top" Text="Recent repositories" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
                 <Border Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
                     <Grid>

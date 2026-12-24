@@ -203,6 +203,30 @@
                                         ToolTip="Tips you've already seen will appear again, each the first time it fits"/>
                             </StackPanel>
                         </DockPanel>
+
+                        <Border Style="{StaticResource RowLine}"/>
+
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding ShowProgress}"
+                                      AutomationProperties.Name="Progress and badges" Margin="16,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Progress and badges" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="Show your level, streak and badges on Home, and let the guide cheer when you reach something new."/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <Border Style="{StaticResource RowLine}"/>
+
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding ShowWorkAlerts}"
+                                      AutomationProperties.Name="Reminders and warnings" Margin="16,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock Text="Reminders and warnings" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="Remind me to save when a lot is unsaved and I take a break, and point out changes that may be mistakes, such as a document that lost most of its text."/>
+                            </StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
 

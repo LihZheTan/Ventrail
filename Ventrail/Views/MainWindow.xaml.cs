@@ -44,6 +44,10 @@ public partial class MainWindow : Window
                     }
                 };
             }
+            if (e.NewValue is MainDashboardViewModel main)
+            {
+                main.AttentionNeeded += (_, _) => TaskbarFlash.Show(this);
+            }
 
             UpdateThemeButton();
         };

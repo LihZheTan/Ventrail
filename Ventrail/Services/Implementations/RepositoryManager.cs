@@ -552,6 +552,12 @@ public class RepositoryManager : IRepositoryManager
                 return diff;
             }
             diff.IsTruncated = ParsePatch(entry?.Patch ?? string.Empty, diff.Lines);
+            diff.ContentBefore = saved.Size;
+            diff.ContentAfter = SafeFileSize(full);
+            if (Path.GetExtension(filePath).ToLowerInvariant() is ".md" or ".markdown")
+            {
+                ChangedParts.Fill(diff, ChangedParts.ReadMarkdown(saved.GetContentText()), ChangedParts.ReadMarkdown(File.ReadAllText(full)));
+            }
         }
 
         diff.LinesAdded = diff.Lines.Count(l => l.Kind == DiffLineKind.Added);

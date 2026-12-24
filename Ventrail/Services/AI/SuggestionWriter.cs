@@ -28,6 +28,7 @@ public static class SuggestionWriter
         return new()
         {
             Message = WriteMessage(staged),
+            Details = WriteDetails(staged),
             FileCount = staged.Count,
             Advice = staged.Where(f => f.TrackStatus != "Deleted")
                        .Select(Advise).OfType<StorageAdvice>()
@@ -54,6 +55,17 @@ public static class SuggestionWriter
             return string.Empty;
         }
 
+        // One edited document: say what was edited in it, if there is room.
+        if (files.Count == 1 && files[0] is { TrackStatus: "Modified", Insight: { } insight })
+        {
+            string? withContents = insight.Phrases.Select(p => $"Update {files[0].FileName}: {p}")
+                                                  .FirstOrDefault(m => m.Length <= MaxMessageLength);
+            if (withContents != null)
+            {
+                return withContents;
+            }
+        }
+
         var groups = Verbs
             .Select(v => (v.Verb, Files: files.Where(f => f.TrackStatus == v.Status).ToList()))
             .ToList();
@@ -73,6 +85,26 @@ public static class SuggestionWriter
         }
 
         return message;
+    }
+
+    // The most lines put in a description: more than this is a list, not a description.
+    public const int MaxDetails = 6;
+
+    /// <summary>
+    /// With several files, what changed in each edited one, e.g. "talk.pptx: edit slide 3". Empty for a
+    /// single file, whose message already says it.
+    /// </summary>
+    public static List<string> WriteDetails(IReadOnlyList<FileAsset> files)
+    {
+        var details = files.Count < 2 ? new List<string>()
+            : files.Where(f => f.TrackStatus == "Modified" && f.Insight?.Detail.Length > 0)
+                   .Select(f => $"{f.FileName}: {f.Insight!.Detail}").ToList();
+        if (details.Count > MaxDetails)
+        {
+            int others = details.Count - (MaxDetails - 1);
+            details = details.Take(MaxDetails - 1).Append($"...and {others} more edited files").ToList();
+        }
+        return details;
     }
 
     // detail 0: name files where it reads well; 1: name single files only; 2: counts only.

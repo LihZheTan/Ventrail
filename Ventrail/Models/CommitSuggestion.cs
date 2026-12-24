@@ -33,6 +33,12 @@ public class CommitSuggestion
     public List<StorageAdvice> Advice { get; set; } = new();
     public int FileCount { get; set; }
 
+    // What changed inside each file, for the description ("Chapter3.docx: edit 3.2 Data collection").
+    // Empty when the message already says it.
+    public List<string> Details { get; set; } = new();
+    public bool HasDetails => Details.Count > 0;
+    public string DetailsText => string.Join("\n", Details);
+
     public bool HasAdvice => Advice.Count > 0;
     public List<string> LeaveOutPaths => Advice.Where(a => a.SuggestLeaveOut).Select(a => a.FilePath).ToList();
 

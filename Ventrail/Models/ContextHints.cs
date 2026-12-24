@@ -5,6 +5,7 @@ public enum NextStepKind
 {
     OpenFolder,      // nothing open, nothing recent
     ReopenRecent,    // nothing open, but a folder was used before
+    CheckChange,     // a change that may be a mistake (a document lost most of its text ...)
     SaveChanges,     // files changed since the last version
     FirstSave,       // files waiting, and no version saved yet
     GetUpdates,      // a paired computer has newer versions of this folder
@@ -24,7 +25,8 @@ public enum TipAction
 {
     None,
     OpenHistory,
-    OpenChanges
+    OpenChanges,
+    OpenHome
 }
 
 /// <summary>

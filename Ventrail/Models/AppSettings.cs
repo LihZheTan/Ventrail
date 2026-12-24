@@ -26,6 +26,12 @@ public class AppSettings
     /// <summary>The guide character gives a short tip the first time something happens.</summary>
     public bool ShowGuideTips { get; set; } = true;
 
+    /// <summary>Show the progress card on Home and the guide's cheers for badges, levels and streaks.</summary>
+    public bool ShowProgress { get; set; } = true;
+
+    /// <summary>Remind to save when a lot is unsaved, and point out changes that may be mistakes.</summary>
+    public bool ShowWorkAlerts { get; set; } = true;
+
     /// <summary>Tips already shown (each appears once), e.g. "first-save".</summary>
     public List<string> SeenTips { get; set; } = new();
 

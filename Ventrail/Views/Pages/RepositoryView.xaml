@@ -160,6 +160,27 @@
                     </DockPanel>
                 </Border>
 
+                <!-- A change that may be a mistake (a document lost most of its text, many files deleted ...) -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="10,10,10,2" Padding="12,10"
+                        BorderBrush="{DynamicResource ModifiedBrush}" Background="{DynamicResource ModifiedTintBrush}"
+                        Visibility="{Binding HasWarning, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="13" VerticalAlignment="Top" Margin="0,2,10,0"
+                                       Foreground="{DynamicResource ModifiedBrush}"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Warning.Title}" TextWrapping="Wrap" FontSize="12.5" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Warning.Text}" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Content="That's fine" Style="{StaticResource GhostButton}" Command="{Binding AcceptWarningCommand}" Margin="0,0,6,0"
+                                    ToolTip="You meant to make this change. The older copy stays in your history."/>
+                            <Button Content="{Binding Warning.ActionText}" Style="{StaticResource AccentButton}" Command="{Binding CheckWarningCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Temporary files (Word lock files, Thumbs.db ...): offer to stop listing them -->
                 <Border DockPanel.Dock="Top" Style="{StaticResource GlowCard}" Margin="10,10,10,2" Padding="12,10"
                         Visibility="{Binding HasJunkFiles, Converter={StaticResource BoolToVis}}">
@@ -210,6 +231,10 @@
                                                Foreground="{DynamicResource AccentBrush}"/>
                                 </DockPanel>
                                 <TextBlock Text="{Binding Suggestion.Message}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                <!-- What changed inside each file: goes in the description -->
+                                <TextBlock Text="{Binding Suggestion.DetailsText}" Style="{StaticResource SubtleText}" FontSize="11.5"
+                                           Margin="0,3,0,0" MaxHeight="64" TextTrimming="CharacterEllipsis" ToolTip="{Binding Suggestion.DetailsText}"
+                                           Visibility="{Binding Suggestion.HasDetails, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}"/>
                                 <TextBlock Text="{Binding Suggestion.Summary}" Style="{StaticResource SubtleText}"
                                            FontSize="11.5" Margin="0,4,0,0"
                                            Visibility="{Binding IsChecked, ElementName=AdviceToggle, Converter={StaticResource BoolToVis}}"/>
@@ -242,7 +267,7 @@
                                 <UniformGrid Columns="2" Margin="0,10,0,0">
                                     <Button Content="Use suggestion" Style="{StaticResource AccentButton}" Margin="0,0,4,0"
                                             Command="{Binding AcceptSuggestionCommand}"
-                                            ToolTip="Use this message, and untick any very large file the advisor suggests leaving out"/>
+                                            ToolTip="Fill in this message (and what changed in each file, as the description), and untick any very large file the advisor suggests leaving out"/>
                                     <Button Content="Write my own" Style="{StaticResource OutlineButton}" Margin="4,0,0,0"
                                             Command="{Binding EditSuggestionManuallyCommand}" Click="EditManually_Click"
                                             ToolTip="Write your own message (the suggestion is a starting point if the box is empty)"/>

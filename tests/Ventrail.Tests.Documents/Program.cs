@@ -250,6 +250,16 @@ try
     Check("no readable text -> says it may be scanned", !d!.CanShowLines && d.Message!.Contains("scanned"), Show(d));
     Check("not a PDF -> null", PdfDiff.Build("a.pdf", Text("not a pdf"), pdf1) is null);
 
+    Console.WriteLine("--- in a few words, for suggested messages ---");
+    string Says(FileDiff? change) => ChangeInsight.From(change!).Detail;
+    string says = Says(SpreadsheetDiff.Build("a.xlsx", Sheet(table), Sheet(table[0], table[1], R("Mei", "Business", "75"), table[3], R("Zoe", "Law", "90"))));
+    Check("Excel: cells and rows", says == "1 cell changed, 1 row added", says);
+    says = Says(PresentationDiff.Build("a.pptx", Pptx(s1, s2), Pptx(s1, new[] { "Results", "SUS 75", "Four people", "Notes: Speak slowly" }, s3)));
+    Check("PowerPoint: which slides", says == "add slide 3 and edit slide 2", says);
+    says = Says(PdfDiff.Build("a.pdf", pdf1, Pdf(new[] { "We asked 80 students. They used Ventrail for a week.", "It worked well." }, new[] { "Another second page." })));
+    Check("PDF: which page", says == "edit page 2", says);
+    Check("a workbook that lost most of its rows is noticed", ChangeInsight.From(SpreadsheetDiff.Build("a.xlsx", Sheet(big.ToArray()), Sheet(big.Take(1000).ToArray()))!).LostPercent > 70);
+
     Console.WriteLine("--- in a real folder ---");
     string root = Path.Combine(temp, "Thesis");
     Directory.CreateDirectory(root);

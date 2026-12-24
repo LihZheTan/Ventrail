@@ -96,6 +96,10 @@ public partial class FileAsset : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsHeavy), nameof(StorageBadge), nameof(HasStorageBadge), nameof(StorageBadgeTip))]
     private FileClassification? _classification;
 
+    // What its comparison says in a few words (null = not compared yet, or not a changed document).
+    // Also filled in after the scan.
+    public ChangeInsight? Insight { get; set; }
+
     public bool IsHeavy => Classification?.IsHeavy == true;
 
     // Badge in the changes list: the model's "Heavy" verdict, or the size rule if the model

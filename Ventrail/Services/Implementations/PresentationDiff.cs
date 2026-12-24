@@ -112,16 +112,19 @@ public static class PresentationDiff
             if (o < 0)
             {
                 Whole(after[n], n + 1, DiffLineKind.Added);
+                diff.NewParts.Add($"slide {n + 1}");
                 added++;
             }
             else if (n < 0)
             {
                 Whole(before[o], o + 1, DiffLineKind.Removed);
+                diff.RemovedParts.Add($"slide {o + 1}");
                 removed++;
             }
             else if (Key(before[o]) != Key(after[n]))
             {
                 changed++;
+                diff.EditedParts.Add($"slide {n + 1}");
                 diff.Lines.Add(new DiffLine { Kind = DiffLineKind.Hunk, Text = $"Slide {n + 1}{Title(after[n])}" });
                 int i = 0, j = 0;
                 foreach (var (so, sn) in SequenceAligner.Same(before[o], after[n]).Append((before[o].Count, after[n].Count)))
@@ -144,10 +147,14 @@ public static class PresentationDiff
             }
         }
 
+        diff.PartNoun = "slide";
+        diff.ContentBefore = before.Sum(s => s.Sum(t => (long)t.Length));
+        diff.ContentAfter = after.Sum(s => s.Sum(t => (long)t.Length));
         diff.LinesAdded = diff.Lines.Count(l => l.Kind == DiffLineKind.Added);
         diff.LinesRemoved = diff.Lines.Count(l => l.Kind == DiffLineKind.Removed);
         if (diff.Lines.Count == 0)
         {
+            diff.ChangeText = "pictures, layout or formatting";
             diff.Message = before.Count + after.Count == 0 ? "This presentation has no slides."
                 : "The text and notes are the same. Only pictures, layout or formatting changed.";
         }

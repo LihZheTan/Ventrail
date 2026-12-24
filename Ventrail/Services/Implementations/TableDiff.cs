@@ -86,8 +86,14 @@ public static class TableDiff
             diff.IsTruncated = true;
         }
         diff.Note = $"{kind}: {Describe(counts)}";
+        diff.ChangeText = diff.Lines.Count > 0 ? Describe(counts) : string.Empty;
+        diff.ContentBefore = TextLength(before);
+        diff.ContentAfter = TextLength(after);
         return diff;
     }
+
+    private static long TextLength(List<TableSheet> sheets) =>
+        sheets.Sum(s => s.Rows.Sum(r => r.Cells.Values.Sum(c => (long)c.Text.Length)));
 
     private static string Describe(Counts c)
     {

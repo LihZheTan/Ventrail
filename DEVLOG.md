@@ -1264,3 +1264,46 @@ slightly different fonts, and offer light and dark themes.
 - **Not compared:** formatting, charts, pictures, layout, scanned PDF pages. `.svs` slides were left out.
 - **Testing:** new `Ventrail.Tests.Documents` suite, **46 checks**. Also tried on files saved by
   Excel and PowerPoint, PDFs printed by Edge, and a 65-page PDF exported by Word (under 2 seconds).
+
+**Follow-up: progress, badges and cheers from the guide**
+- **Why:** version history only helps if people save often, so Home now makes saving feel rewarding.
+- **What changed:**
+  - a progress card on Home with a level, a streak, the days saved this week and six badges
+    (`FolderProgress`), and the guide saying something that fits the moment;
+  - after a save, the guide cheers for a new badge, level or streak. Other saves stay quiet, and she
+    never asks for a save when there is nothing to save;
+  - Settings: **Progress and badges** turns all of it off.
+- **Decision:** everything is worked out from the saved versions, so nothing extra is stored and
+  folders tracked before this get their progress straight away. It counts the folder's versions,
+  including ones received from other computers, not one person's.
+- **Testing:** new `Ventrail.Tests.Progress` suite, **41 checks**.
+
+**Follow-up: help that knows what changed**
+- **Why:** Ventrail's help reacted to how many files changed, not to what changed in them or how long
+  the work had waited.
+- **What changed:**
+  - suggested messages name what was edited: *"Update report.docx: edit 3.2 Data collection"*. Each
+    comparison now also says which sections, slides, pages or cells it touches (`ChangedParts`,
+    `ChangeInsight`). With several files, those details go in the description;
+  - the guide reminds the user to save when changes have waited an hour or a lot has changed, at a
+    pause in the work (`UnsavedWork`). The taskbar button flashes if another program is in front;
+  - changes that may be mistakes are pointed out before saving (`UnusualChange`): an emptied file, a
+    document that lost more than half of its contents, five or more deleted files;
+  - Settings: **Reminders and warnings** turns the last two off.
+- **Decisions:**
+  - plain rules instead of a second AI model, so every message can say why it appeared;
+  - warnings never block saving, because the older versions stay in the history anyway;
+  - files are compared one at a time in the background and the results are kept until the file
+    changes, so ticking a box doesn't compare anything again. Word's headings are found by the style's
+    name, which is English in every language version of Word.
+- **Limits:** spreadsheets and PDFs over 5 MB, and other files over 25 MB, keep the plain message.
+  Reminders only work while Ventrail is open.
+- **Found while checking the screens:** a warning and a suggested message together hid the list of
+  files, so the suggestion now waits until the warning is answered.
+- **Testing:** new `Ventrail.Tests.Insights` suite, and more checks in `Ventrail.Tests.Documents`.
+
+**Release: version 1.0.0**
+- The first version that isn't marked as a beta. It adds the Office and PDF comparisons, the progress
+  card and the help that knows what changed to what 0.9.0 beta had.
+- The user testing was done before the progress card and the new help were added, so it doesn't
+  cover them.

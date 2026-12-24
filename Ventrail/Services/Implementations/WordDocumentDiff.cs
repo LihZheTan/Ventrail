@@ -23,7 +23,10 @@ public static class WordDocumentDiff
         filePath.EndsWith(".docx", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The document's paragraphs as plain text, or null if it isn't a readable .docx.</summary>
-    public static List<string>? ReadParagraphs(byte[] docx)
+    public static List<string>? ReadParagraphs(byte[] docx) => ReadStyledParagraphs(docx)?.Select(p => p.Text).ToList();
+
+    /// <summary>The same, with headings and contents pages marked (from the paragraph's style).</summary>
+    public static List<(string Text, LineRole Role)>? ReadStyledParagraphs(byte[] docx)
     {
         try
         {
@@ -34,9 +37,11 @@ public static class WordDocumentDiff
                 return null;
             }
 
-            var paragraphs = new List<string>();
+            Dictionary<string, LineRole> styles = ReadStyles(zip);
+            var paragraphs = new List<(string, LineRole)>();
             var current = new StringBuilder();
             bool inParagraph = false, inText = false;
+            LineRole? role = null;   // null until the paragraph names a style
             using var reader = XmlReader.Create(entry.Open(), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
             while (reader.Read())
             {
@@ -61,12 +66,16 @@ public static class WordDocumentDiff
                     {
                         case "p":
                             inParagraph = true;
+                            role = null;
                             current.Clear();
                             if (reader.IsEmptyElement)
                             {
-                                paragraphs.Add(string.Empty);
+                                paragraphs.Add((string.Empty, LineRole.Body));
                                 inParagraph = false;
                             }
+                            break;
+                        case "pStyle":
+                            role ??= styles.GetValueOrDefault(reader.GetAttribute("val", WordNs) ?? "", LineRole.Body);
                             break;
                         case "t":
                             inText = !reader.IsEmptyElement;
@@ -82,7 +91,7 @@ public static class WordDocumentDiff
                 }
                 else if (reader.NodeType == XmlNodeType.EndElement && reader.LocalName == "p" && inParagraph)
                 {
-                    paragraphs.Add(current.ToString());
+                    paragraphs.Add((current.ToString(), role ?? LineRole.Body));
                     inParagraph = false;
                 }
             }
@@ -94,22 +103,61 @@ public static class WordDocumentDiff
         }
     }
 
+    // Which styles are headings ("heading 1") or contents pages ("toc 1", "table of figures"). The names
+    // in the file are always English, whatever language Word is in; the ids are not.
+    private static Dictionary<string, LineRole> ReadStyles(ZipArchive zip)
+    {
+        var roles = new Dictionary<string, LineRole>();
+        try
+        {
+            if (zip.GetEntry("word/styles.xml") is not { } entry)
+            {
+                return roles;
+            }
+            using var reader = XmlReader.Create(entry.Open(), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            string? id = null;
+            while (reader.Read())
+            {
+                if (reader.NodeType != XmlNodeType.Element || reader.NamespaceURI != WordNs)
+                {
+                    continue;
+                }
+                if (reader.LocalName == "style")
+                {
+                    id = reader.GetAttribute("styleId", WordNs);
+                }
+                else if (reader.LocalName == "name" && id != null)
+                {
+                    string name = (reader.GetAttribute("val", WordNs) ?? "").ToLowerInvariant();
+                    roles[id] = name.StartsWith("heading ") ? LineRole.Heading
+                              : name.StartsWith("toc ") || name == "table of figures" ? LineRole.Skip : LineRole.Body;
+                    id = null;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is XmlException or InvalidDataException or IOException)
+        {
+            // Unreadable styles: compare the text without section names.
+        }
+        return roles;
+    }
+
     /// <summary>
     /// Paragraph-by-paragraph comparison of two copies (null = the file didn't exist on that side).
     /// Returns null if a copy that exists can't be read as a Word document.
     /// </summary>
     public static FileDiff? Build(string filePath, byte[]? oldDocx, byte[]? newDocx, int maxLines = 3000)
     {
-        List<string>? before = oldDocx is null ? new List<string>() : ReadParagraphs(oldDocx);
-        List<string>? after = newDocx is null ? new List<string>() : ReadParagraphs(newDocx);
+        var before = oldDocx is null ? new() : ReadStyledParagraphs(oldDocx);
+        var after = newDocx is null ? new() : ReadStyledParagraphs(newDocx);
         if (before is null || after is null)
         {
             return null;
         }
 
         // Empty paragraphs are spacing, not content: leave them out so they don't show as changes.
-        var oldParas = before.Select((text, i) => (Text: text, No: i + 1)).Where(p => p.Text.Trim().Length > 0).ToList();
-        var newParas = after.Select((text, i) => (Text: text, No: i + 1)).Where(p => p.Text.Trim().Length > 0).ToList();
+        var oldParas = before.Select((p, i) => (p.Text, No: i + 1)).Where(p => p.Text.Trim().Length > 0).ToList();
+        var newParas = after.Select((p, i) => (p.Text, No: i + 1)).Where(p => p.Text.Trim().Length > 0).ToList();
 
         var diff = new FileDiff
         {
@@ -172,8 +220,12 @@ public static class WordDocumentDiff
 
         diff.LinesAdded = diff.Lines.Count(l => l.Kind == DiffLineKind.Added);
         diff.LinesRemoved = diff.Lines.Count(l => l.Kind == DiffLineKind.Removed);
+        diff.ContentBefore = oldParas.Sum(p => (long)p.Text.Length);
+        diff.ContentAfter = newParas.Sum(p => (long)p.Text.Length);
+        ChangedParts.Fill(diff, before, after);
         if (diff.Lines.Count == 0)
         {
+            diff.ChangeText = "formatting, pictures or layout";
             diff.Message = oldDocx is null || newDocx is null
                 ? "This Word document has no text."
                 : "The text is the same. Only formatting, pictures or layout changed.";

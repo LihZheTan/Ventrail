@@ -112,10 +112,21 @@ public static class PdfDiff
             n++;
         }
 
+        // Which pages: those of the new copy, unless text was only removed.
+        var pages = diff.Lines.Where(l => l.NewLineNumber != null).Select(l => l.NewLineNumber).ToList();
+        if (pages.Count == 0)
+        {
+            pages = diff.Lines.Where(l => l.OldLineNumber != null).Select(l => l.OldLineNumber).ToList();
+        }
+        diff.PartNoun = "page";
+        diff.EditedParts = pages.Distinct().Select(p => $"page {p}").ToList();
+        diff.ContentBefore = before.Sum(s => (long)s.Text.Length);
+        diff.ContentAfter = after.Sum(s => (long)s.Text.Length);
         diff.LinesAdded = diff.Lines.Count(l => l.Kind == DiffLineKind.Added);
         diff.LinesRemoved = diff.Lines.Count(l => l.Kind == DiffLineKind.Removed);
         if (diff.Lines.Count == 0)
         {
+            diff.ChangeText = "pictures or layout";
             diff.Message = "The text is the same. Only pictures, layout or the file's details changed.";
         }
         if (diff.Lines.Count > maxLines)

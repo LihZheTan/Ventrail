@@ -179,6 +179,7 @@ public partial class MainDashboardViewModel
         _providerIds.Clear();
         HistoryFilterPath = string.Empty;   // a file filter belongs to the folder it was made in
         _historyFilterHashes.Clear();
+        ResetWork();
         RefreshPeerList();
         UpdateContext();
         StartWatching();   // live Changes list for the new folder

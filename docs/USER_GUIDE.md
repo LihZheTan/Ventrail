@@ -10,7 +10,7 @@ You don't need to know anything about Git. Ventrail uses it underneath.
 
 ## 1. Start
 
-1. Unzip `Ventrail-0.9.0-beta-win-x64.zip` anywhere (for example into *Documents*), or run the installer.
+1. Unzip `Ventrail-1.0.0-win-x64.zip` anywhere (for example into *Documents*), or run the installer.
 2. Double-click **Ventrail.exe**.
    - Windows may show *"Windows protected your PC"* the first time, because the app isn't from the
      Microsoft Store. Click **More info → Run anyway**.
@@ -47,6 +47,29 @@ Network, or the first time temporary files show up. Each tip shows only once. **
 Turn tips off in **Settings → Tips from the guide**, or click **Show the tips again** to see them
 all once more.
 
+### Your progress
+With a folder open, the Home page shows how its history is growing, with a word from the guide:
+- a **level** that goes up as you save more versions, and a bar showing how far the next one is;
+- your **streak** (days in a row with a saved version) and the days you saved this week;
+- **badges**, such as *First step*, *Steady week* and *Storyteller*. Rest the mouse on a faded badge
+  to see how to earn it.
+
+When a save earns a badge, a new level or a longer streak, the guide pops up to cheer. Progress is
+worked out from the folder's saved versions, including versions you received from other computers.
+Turn it off in **Settings → Progress and badges**.
+
+### Reminders and warnings
+Ventrail speaks up when your work needs attention, and always says why:
+- **Good moment to save?** The guide suggests saving when your changes have waited for an hour or
+  more, or when you've changed a lot, and only once you stop for a few minutes. If Ventrail is behind
+  another window, its taskbar button flashes. After a reminder she stays quiet for at least an hour.
+- **A change that may be a mistake** is pointed out at the top of **Changes** and on Home: a file that
+  is suddenly empty, a document that lost more than half of its contents, or five or more deleted
+  files. **See what changed** shows the comparison, **Bring them back** restores deleted files, and
+  **That's fine** closes the note if you meant it. You can always save, whatever the note says.
+
+Turn both off in **Settings → Reminders and warnings**.
+
 ### Settings
 **Settings** (bottom of the sidebar, or **Ctrl+,**) lets you choose how Ventrail behaves. Every
 change is saved straight away, on this computer only.
@@ -56,6 +79,8 @@ change is saved straight away, on this computer only.
 | **Theme** | Match Windows, Light or Dark |
 | **Show descriptions on hover** | The short notes that appear when the mouse rests on a button or file |
 | **Tips from the guide** | One-time tips the first time you save, restore, or open a page |
+| **Progress and badges** | The progress card on Home and the guide's cheers |
+| **Reminders and warnings** | The guide's reminders to save, and notes about changes that may be mistakes |
 | **Open my last repository at startup** | Skip the Home page and carry on where you left off |
 | **Ask before deleting** | On the Files page, explain a delete and wait for a yes. Ventrail still asks for items that were never saved or have unsaved changes |
 | **Notifications stay for** | How long messages stay in the corner: 3, 4 or 8 seconds |
@@ -143,6 +168,11 @@ Ventrail includes a small AI model that runs entirely on your computer and never
   images, videos, scans, archives).
 - It explains each file's verdict above the comparison when you select the file.
 - It suggests a **version message** for you, above the Summary box.
+  - For an edited document, the message says **what you changed**, such as *"Update report.docx: edit
+    3.2 Data collection"*. This works for Word and Markdown headings, slides, PDF pages, spreadsheet
+    cells and notebook cells.
+  - With several files, the message covers them all, and **Use suggestion** puts what changed in each
+    one in the Description, unless you've already written there.
   - Click **Use suggestion** to use it, or **Write my own**.
   - **Why?** shows the storage advice behind the suggestion.
 - For very large files it may suggest **leaving them out** of a version. Accepting unticks them;

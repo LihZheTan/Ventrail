@@ -275,6 +275,10 @@ public static class NotebookDiff
             }
         }
         diff.Note = parts.Count > 0 ? $"{title}: {string.Join(", ", parts)}" : title;
+        diff.ChangeText = changed + added + removed == 0 ? (outputsChanged > 0 ? "new results" : string.Empty)
+                        : string.Join(", ", parts.Where(p => !p.StartsWith("results")));
+        diff.ContentBefore = oldBook.Cells.Sum(c => (long)c.Source.Length);
+        diff.ContentAfter = newBook.Cells.Sum(c => (long)c.Source.Length);
 
         if (diff.Lines.Count == 0)
         {

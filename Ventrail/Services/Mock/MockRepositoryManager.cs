@@ -174,6 +174,7 @@ public class MockRepositoryManager : IRepositoryManager
             };
             diff.LinesAdded = 2;
             diff.LinesRemoved = 1;
+            diff.EditedParts.Add("Chapter 3");
         }
         else if (filePath.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
         {
@@ -191,11 +192,13 @@ public class MockRepositoryManager : IRepositoryManager
             };
             diff.LinesAdded = 2;
             diff.LinesRemoved = 1;
+            diff.EditedParts.Add("3.2 Data collection");
         }
         else if (filePath.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
             // What the real app shows for a spreadsheet: the cells that changed.
             diff.Note = "Excel workbook: 1 cell changed, 1 row added";
+            diff.ChangeText = "1 cell changed, 1 row added";
             diff.Lines = new List<DiffLine>
             {
                 new() { Kind = DiffLineKind.Hunk, Text = "Sheet \"Responses\", row 14" },

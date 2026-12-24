@@ -89,7 +89,11 @@ public partial class MainDashboardViewModel
             return;
         }
 
-        _safetyTimer = new Timer(_ => OnUi(() => _ = CheckForChangesAsync(noticed: false)), null, SafetyCheckEvery, SafetyCheckEvery);
+        _safetyTimer = new Timer(_ => OnUi(() =>
+        {
+            _ = CheckForChangesAsync(noticed: false);
+            CheckSaveReminder(DateTime.Now);
+        }), null, SafetyCheckEvery, SafetyCheckEvery);
         LiveState = LiveState.Watching;
     }
 

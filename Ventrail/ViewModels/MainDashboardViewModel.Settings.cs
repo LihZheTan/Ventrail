@@ -46,6 +46,8 @@ public partial class MainDashboardViewModel
         ShowHoverTips = s.ShowHoverTips;
         NotificationSeconds = s.NotificationSeconds;
         ShowGuideTips = s.ShowGuideTips;
+        ShowProgress = s.ShowProgress;
+        ShowWorkAlerts = s.ShowWorkAlerts;
         _seenTips.Clear();
         _seenTips.UnionWith(s.SeenTips ?? new List<string>());
         _loadingSettings = false;
@@ -65,6 +67,8 @@ public partial class MainDashboardViewModel
             ShowHoverTips = ShowHoverTips,
             NotificationSeconds = NotificationSeconds,
             ShowGuideTips = ShowGuideTips,
+            ShowProgress = ShowProgress,
+            ShowWorkAlerts = ShowWorkAlerts,
             SeenTips = new List<string>(_seenTips)
         });
     }
@@ -73,6 +77,7 @@ public partial class MainDashboardViewModel
     partial void OnConfirmBeforeDeleteChanged(bool value) => SaveSettings();
     partial void OnShowHoverTipsChanged(bool value) => SaveSettings();
     partial void OnNotificationSecondsChanged(int value) => SaveSettings();
+    partial void OnShowProgressChanged(bool value) => SaveSettings();
     partial void OnShowGuideTipsChanged(bool value)
     {
         if (!value)
@@ -105,6 +110,8 @@ public partial class MainDashboardViewModel
         ShowHoverTips = defaults.ShowHoverTips;
         NotificationSeconds = defaults.NotificationSeconds;
         ShowGuideTips = defaults.ShowGuideTips;   // tips already seen stay seen
+        ShowProgress = defaults.ShowProgress;
+        ShowWorkAlerts = defaults.ShowWorkAlerts;
         _loadingSettings = false;
         SaveSettings();
         ShowToast("Settings are back to their defaults.", ToastKind.Success);

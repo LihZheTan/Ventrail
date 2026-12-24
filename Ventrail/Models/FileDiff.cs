@@ -48,6 +48,21 @@ public class FileDiff
     public bool HasOldImage => OldImage is not null;
     public bool HasNewImage => NewImage is not null;
 
+    // ---- for suggested messages, save reminders and warnings (see ChangeInsight) ----
+
+    // Which parts of the file the changes are in, such as "3.2 Data collection" or "slide 4".
+    public string PartNoun { get; set; } = "section";
+    public List<string> EditedParts { get; set; } = new();
+    public List<string> NewParts { get; set; } = new();
+    public List<string> RemovedParts { get; set; } = new();
+
+    // A short text that says it better than the parts can, e.g. "2 cells changed, 1 row added".
+    public string ChangeText { get; set; } = string.Empty;
+
+    // How much text is in the saved copy and in the new one (null = not known).
+    public long? ContentBefore { get; set; }
+    public long? ContentAfter { get; set; }
+
     public bool CanShowLines => Lines.Count > 0;
 
     // The "nothing to show line by line" message: hidden when there are lines or pictures to show.

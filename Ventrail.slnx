@@ -18,6 +18,8 @@
     <Project Path="tests/Ventrail.Tests.Tour/Ventrail.Tests.Tour.csproj" />
     <Project Path="tests/Ventrail.Tests.Context/Ventrail.Tests.Context.csproj" />
     <Project Path="tests/Ventrail.Tests.Documents/Ventrail.Tests.Documents.csproj" />
+    <Project Path="tests/Ventrail.Tests.Progress/Ventrail.Tests.Progress.csproj" />
+    <Project Path="tests/Ventrail.Tests.Insights/Ventrail.Tests.Insights.csproj" />
     <Project Path="tests/Ventrail.Tests.Benchmark.ClassifierSpeed/Ventrail.Tests.Benchmark.ClassifierSpeed.csproj" />
   </Folder>
 </Solution>

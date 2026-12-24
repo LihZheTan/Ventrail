@@ -39,6 +39,11 @@ Kademlia DHT.
   *heavy* files that would bloat the history.
   - It writes the commit message for you and suggests leaving out huge files.
   - It runs entirely on the PC.
+- **Help that fits your work.**
+  - Suggested messages name what you edited, such as *"Update report.docx: edit 3.2 Data collection"*.
+  - Reminds you to save when work has waited a while, and points out changes that may be mistakes,
+    such as a document that lost most of its text.
+  - Levels, streaks and badges on the Home page reward saving often.
 - **Peer-to-peer sharing on the local network.**
   - Finds other computers by LAN broadcast plus a Kademlia DHT.
   - Downloads a copy, or gets the latest version, in 1 MB blocks, each checked by SHA-256.
@@ -58,8 +63,8 @@ Kademlia DHT.
 
 ## Try it
 
-**Users:** download and run `Ventrail-0.9.0-beta-Setup.exe`, or for the portable version unzip
-`Ventrail-0.9.0-beta-win-x64.zip` anywhere and run `Ventrail.exe`. .NET does not
+**Users:** download and run `Ventrail-1.0.0-Setup.exe`, or for the portable version unzip
+`Ventrail-1.0.0-win-x64.zip` anywhere and run `Ventrail.exe`. .NET does not
 need to be installed. See the **[user guide](docs/USER_GUIDE.md)**.
 
 **Developers** (Windows, the .NET 8 SDK or newer, and an up-to-date Visual Studio 2022, which
@@ -80,7 +85,7 @@ Studio, choose the **Ventrail (Demo data)** launch profile in the ▼ next to th
 powershell -ExecutionPolicy Bypass -File tests\run-all.ps1
 ```
 
-This runs 465 checks in 11 suites, up to an end-to-end run of two real nodes on slow, frozen and
+This runs all the test suites, up to an end-to-end run of two real nodes on slow, frozen and
 busy networks. See [tests/README.md](tests/README.md).
 
 ## Build a release
@@ -90,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File build\package.ps1
 ```
 
 This runs the tests, publishes a self-contained build and zips it into `artifacts\`. If
-[Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, it also builds `Ventrail-0.9.0-beta-Setup.exe`
+[Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, it also builds `Ventrail-1.0.0-Setup.exe`
 from [installer/Ventrail.iss](installer/Ventrail.iss).
 
 ## Repository layout

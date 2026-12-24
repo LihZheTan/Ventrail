@@ -25,7 +25,8 @@ public partial class MainDashboardViewModel
     /// <summary>Re-reads everything on this page that depends on the folder's state.</summary>
     private void UpdateContext()
     {
-        OnPropertyChanged(nameof(NextStep));
+        RefreshProgress();
+        RefreshWorkAlerts();   // also Home's "What next?"
         OnPropertyChanged(nameof(UnsavedBadgeTip));
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(JunkFiles));
@@ -72,6 +73,9 @@ public partial class MainDashboardViewModel
         : ActivePeers.Where(p => p.IsPaired).SelectMany(p => p.Repositories)
                      .FirstOrDefault(o => o.IsCurrentRepository && o.HeadHash.Length > 0 && History.All(h => h.Hash != o.HeadHash));
 
+    // A brand-new folder only has Ventrail's own starter .gitignore: nothing of the user's to save yet.
+    private bool HasOnlyStarterFile => History.Count == 0 && Changes.All(c => c.FilePath == ".gitignore");
+
     /// <summary>The one thing most worth doing now, worked out from the folder's state.</summary>
     public NextStep NextStep
     {
@@ -87,9 +91,12 @@ public partial class MainDashboardViewModel
                         "Open a folder", "");
             }
 
-            // A brand-new folder only has Ventrail's own starter .gitignore: nothing of the user's to save yet.
-            bool onlyStarterFile = History.Count == 0 && Changes.All(c => c.FilePath == ".gitignore");
-            if (Changes.Count > 0 && !onlyStarterFile)
+            if (Warning is { } warning)
+            {
+                return new NextStep(NextStepKind.CheckChange, warning.Title, warning.Text, "Check it", "\uE7BA");
+            }
+
+            if (Changes.Count > 0 && !HasOnlyStarterFile)
             {
                 int modified = Changes.Count(c => c.TrackStatus is "Modified" or "Renamed");
                 int added = Changes.Count(c => c.TrackStatus == "Added");
@@ -111,8 +118,10 @@ public partial class MainDashboardViewModel
                         $"You've {what} in {RepoName}. Save a first version so you can always come back to this point.",
                         "Review and save", "");
                 }
+                // Work that has waited a while gets the reason why it's worth saving now.
+                string why = ShowWorkAlerts && UnsavedWork?.Reason(DateTime.Now) is { } reason ? reason + " " : string.Empty;
                 return new NextStep(NextStepKind.SaveChanges, $"{Count(Changes.Count, "unsaved change")}",
-                    $"You've {what} since your last version ({History[0].RelativeTime}). " +
+                    $"You've {what} since your last version ({History[0].RelativeTime}). {why}" +
                     "Save a version so you can always come back to this point.",
                     "Review and save", "");
             }
@@ -151,6 +160,9 @@ public partial class MainDashboardViewModel
                 break;
             case NextStepKind.OpenFolder:
                 await OpenFolderAsync();
+                break;
+            case NextStepKind.CheckChange:
+                CurrentPage = AppPage.Staging;   // the warning is at the top, with its buttons
                 break;
             case NextStepKind.SaveChanges:
             case NextStepKind.FirstSave:
@@ -321,6 +333,9 @@ public partial class MainDashboardViewModel
             case TipAction.OpenChanges when HasRepo:
                 CurrentPage = AppPage.Staging;
                 break;
+            case TipAction.OpenHome:
+                CurrentPage = AppPage.Welcome;
+                break;
         }
     }
 
@@ -340,6 +355,9 @@ public partial class MainDashboardViewModel
         CurrentTip = null;   // a tip is about the page it appeared on
         switch (page)
         {
+            case AppPage.Welcome:
+                RefreshProgress();
+                break;
             case AppPage.History when HasHistory:
                 ShowTip("first-history");
                 break;
